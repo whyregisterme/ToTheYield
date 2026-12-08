@@ -43,7 +43,20 @@ bool Function KnockOut(Actor akLoser, Actor akWinner, string asHow, bool abWentD
     endif
     bool taken = TTY_SBKOBridge.TakeOver(akLoser, akWinner)
     Debug.Trace("[TTY] SimpleBleedoutKO take-over of " + akLoser.GetDisplayName() + " (" + asHow + "): " + taken)
+    if taken
+        ; test3: watched until SimpleBleedoutKO lets them go, then steadied (TTY_Main.WatchKnockedOut).
+        StorageUtil.FormListAdd(None, "TTY_KOWatch", akLoser, false)
+        int h = ModEvent.Create("TTY_KOWatch")
+        if h
+            ModEvent.Send(h)
+        endif
+    endif
     return taken
+EndFunction
+
+; Whether SimpleBleedoutKO still holds akNpc. False when SimpleBleedoutKO is gone.
+bool Function Holds(Actor akNpc) Global
+    return Present() && TTY_SBKOBridge.Holds(akNpc)
 EndFunction
 
 ; The narration for a loser SimpleBleedoutKO took: they stay down.

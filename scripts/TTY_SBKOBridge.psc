@@ -12,3 +12,7 @@ EndFunction
 bool Function TakeOver(Actor akLoser, Actor akWinner) Global
     return SBKO_API.TakeOver(akLoser, akWinner, "ToTheYield.duel", 0.0)
 EndFunction
+
+bool Function Holds(Actor akNpc) Global
+    return SBKO_API.Holds(akNpc)
+EndFunction

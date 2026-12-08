@@ -1059,6 +1059,10 @@ Function FinishDuel(Actor akWinner, Actor akLoser, string asHow)
         Utility.Wait(1.0)
         waited += 1
     endwhile
+    ; test3: a loser who went down and got up again is steadied (stuck poses: TTY_Main.SteadyUp).
+    if loserDown && !knockedOut
+        TTY_Main.SteadyUp(akLoser)
+    endif
     ; Back to their own courage only now: put back earlier, a coward still in combat runs.
     RestoreConfidence(a)
     RestoreConfidence(b)

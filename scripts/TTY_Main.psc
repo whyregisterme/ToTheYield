@@ -97,7 +97,8 @@ float Property WalkAwayDistance = 3000.0 AutoReadOnly
 float Property RecoverHealthFraction = 0.3 AutoReadOnly  ; of base health, for whoever went down
 int Property CooldownSeconds = 120 AutoReadOnly          ; before BeginDuel is offered again
 float Property RekickSeconds = 1.0 AutoReadOnly          ; between StartCombat retries
-float Property EngageGraceSeconds = 4.0 AutoReadOnly     ; opponent out of the fight this long = called off
+float Property EngageGraceSeconds = 4.0 AutoReadOnly
+float Property KOWatchSeconds = 5.0 AutoReadOnly        ; how often a loser SimpleBleedoutKO holds is looked at     ; opponent out of the fight this long = called off
 float Property SAStartSeconds = 15.0 AutoReadOnly        ; SeverActions' companion duel must start within this
 float Property HubRadius = 2000.0 AutoReadOnly           ; "Arrange a duel" lists people this near, about 28 m
 float Property YieldAgainSeconds = 15.0 AutoReadOnly     ; after a refused yield, before a spoken one counts again
@@ -155,6 +156,11 @@ Function SetupUI()
     TTY_SA.Refresh()
     RegisterForModEvent("SeverActions_DuelStarted", "OnSADuelStarted")
     RegisterForModEvent("SeverActions_DuelEnded", "OnSADuelEnded")
+    ; test3: losers SimpleBleedoutKO holds, watched until it lets them go (TTY_SBKO, WatchKnockedOut).
+    RegisterForModEvent("TTY_KOWatch", "OnKOWatch")
+    if StorageUtil.FormListCount(None, "TTY_KOWatch") > 0 && GetState() != "Fighting"
+        RegisterForSingleUpdate(KOWatchSeconds)
+    endif
     if !UseMagelight || UseMagelight.GetValue() <= 0
         return
     endif
@@ -1180,6 +1186,10 @@ Function FinishDuel(Actor akWinner, Actor akLoser, string asHow)
         Utility.Wait(1.0)
         waited += 1
     endwhile
+    ; test3: a loser who went down and got up again is steadied (stuck poses, Onmund and Neloth).
+    if loserDown && !knockedOut && akLoser == npc
+        SteadyUp(npc)
+    endif
     if OpponentAlias
         OpponentAlias.Clear()
     endif
@@ -1191,6 +1201,9 @@ Function FinishDuel(Actor akWinner, Actor akLoser, string asHow)
     toTheDeath = false
     yieldPending = false
     GoToState("")
+    if StorageUtil.FormListCount(None, "TTY_KOWatch") > 0
+        RegisterForSingleUpdate(KOWatchSeconds)
+    endif
 EndFunction
 
 Function StopTheFight(Actor akNpc, bool abCalmPlayer)
@@ -1365,6 +1378,57 @@ Function RestoreRanks()
     StorageUtil.UnsetFormValue(None, "TTY_RankNpc")
     StorageUtil.UnsetIntValue(None, "TTY_RankNpcToPlayer")
     StorageUtil.UnsetIntValue(None, "TTY_RankPlayerToNpc")
+EndFunction
+
+; Getting up after a duel can leave an NPC frozen in the pose they fell in: Onmund (2026-12-05, no knock-out)
+; and Neloth (2026-12-08, after SimpleBleedoutKO) stood stuck, through disable/enable and resurrect. Forcing
+; the animation graph back to its default state, then their AI, fixed both. It does nothing to anyone who
+; is fine, so every loser who went down gets it once they are up. Global: TTY_NpcDuel calls it too.
+Function SteadyUp(Actor akNpc) Global
+    if akNpc && !akNpc.IsDead() && !akNpc.IsBleedingOut() && !akNpc.IsUnconscious()
+        Debug.SendAnimationEvent(akNpc, "IdleForceDefaultState")
+        akNpc.EvaluatePackage()
+        Debug.Trace("[TTY] " + akNpc.GetDisplayName() + " steadied after the duel")
+    endif
+EndFunction
+
+; test3: a take-over was made (TTY_SBKO.KnockOut, from either kind of duel). Not during a fight: its own
+; tick owns the update then, and FinishDuel starts the watch again.
+Function OnKOWatch(string asEventName, string asArg, float afArg, Form akSender)
+    if GetState() != "Fighting"
+        RegisterForSingleUpdate(KOWatchSeconds)
+    endif
+EndFunction
+
+; Outside a fight the only update is this watch. A loser is steadied one look after SimpleBleedoutKO lets
+; them go (a heal or its timer), so they are on their feet first; they leave the list then, or when dead.
+Event OnUpdate()
+    WatchKnockedOut()
+EndEvent
+
+Function WatchKnockedOut()
+    int i = StorageUtil.FormListCount(None, "TTY_KOWatch")
+    while i > 0
+        i -= 1
+        Actor a = StorageUtil.FormListGet(None, "TTY_KOWatch", i) as Actor
+        if !a || a.IsDead()
+            StorageUtil.FormListRemoveAt(None, "TTY_KOWatch", i)
+            if a
+                StorageUtil.UnsetIntValue(a, "TTY_KOFree")
+            endif
+        elseif TTY_SBKO.Holds(a)
+            StorageUtil.UnsetIntValue(a, "TTY_KOFree")
+        elseif StorageUtil.GetIntValue(a, "TTY_KOFree", 0) == 0
+            StorageUtil.SetIntValue(a, "TTY_KOFree", 1)
+        else
+            StorageUtil.UnsetIntValue(a, "TTY_KOFree")
+            StorageUtil.FormListRemoveAt(None, "TTY_KOWatch", i)
+            SteadyUp(a)
+        endif
+    endwhile
+    if StorageUtil.FormListCount(None, "TTY_KOWatch") > 0 && GetState() != "Fighting"
+        RegisterForSingleUpdate(KOWatchSeconds)
+    endif
 EndFunction
 
 ; Makes solid again everyone TTY_BystanderGhostEffect ghosted (StorageUtil list TTY_Ghosted) who should
