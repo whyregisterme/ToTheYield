@@ -27,11 +27,6 @@ eligibilityRules:
         arguments: ["currentActor"]
         comparisonOperator: "=="
         expectedValue: false
-      # One challenge at a time: hidden while one waits on an answer.
-      - decoratorName: papyrus_util
-        arguments: ["GetIntValue", "none", "TTY_NpcChallengePending", 0]
-        comparisonOperator: "=="
-        expectedValue: 0
       - decoratorName: papyrus_util
         arguments: ["GetIntValue", "none", "TTY_NpcDuelActive", 0]
         comparisonOperator: "=="
@@ -42,6 +37,20 @@ eligibilityRules:
         comparisonOperator: "=="
         expectedValue: 0
     logicalOperator: AND
+    required: true
+  # One challenge at a time: hidden while one waits on an answer, except from the one it waits on. Daring
+  # the challenger back is a yes (TTY_NpcDuel.ChallengeDuel): SkyrimNet can list an NPC's actions before a
+  # challenge to them exists, and checks again when the action runs (2026-12-07, Kassandra to Raddsgar).
+  - conditions:
+      - decoratorName: papyrus_util
+        arguments: ["GetIntValue", "none", "TTY_NpcChallengePending", 0]
+        comparisonOperator: "=="
+        expectedValue: 0
+      - decoratorName: papyrus_util
+        arguments: ["GetIntValue", "currentActor", "TTY_NpcChallenged", 0]
+        comparisonOperator: "=="
+        expectedValue: 1
+    logicalOperator: OR
     required: true
   # A current follower challenges only with SeverActions' Duel API (TTY_SA sets TTY_SADuels): it
   # frees them to fight (tested live 2026-10-27, two followers). Rank, not is_in_faction: dismissed

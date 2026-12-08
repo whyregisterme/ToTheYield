@@ -83,3 +83,24 @@ Function Close(int aiView) Global
     Magelight.ReleaseUIMode(ModId())
     Magelight.ShowView(aiView, false)
 EndFunction
+
+; Hands the page more content while it is up (the hub's answer to "check"), without touching UI mode.
+Function Send(int aiView, string asFunction, string asJson) Global
+    Magelight.Call(aiView, asFunction, asJson)
+EndFunction
+
+; 1.11.0: the host's mod list (PageUp with no page open). Puts To the Yield's card in it, opening the
+; hub through our own script (openEvent: the ModEvent Magelight_LauncherOpen), and listens on
+; asListener for the hub's answers. False on an older host: no card, and the Duel Record power stays
+; the way in. Magelight keeps the card until the game exits, so this runs on every load (Setup's callers).
+bool Function AddHub(int aiView, string asListener) Global
+    if Magelight.GetVersion() < 11100
+        return false
+    endif
+    Magelight.RegisterListener(aiView, asListener)
+    if !Magelight.SetLauncherEntry(aiView, "To the Yield", "icon.png", false, true)
+        Debug.Trace("[TTY] Magelight refused the mod list card: " + Magelight.GetLastError(ModId()))
+        return false
+    endif
+    return true
+EndFunction

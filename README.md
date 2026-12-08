@@ -16,6 +16,7 @@ the duelists (and anyone watching) remember who won.
   everything else works; bystanders just aren't shielded from stray blows.
 - Optional: **Magelight UI 1.3.0 or newer** (SeverActions installs it too). With it, the
   confirmations appear on a proper page that names who is involved; without it, as message boxes.
+  With **1.11.0 or newer**, To the Yield also gets a card in Magelight's mod list (see *The card*).
 - Optional: **SeverActions 4.6.0 or newer**, for its Duel API. With it you can duel your own
   companions, and NPCs of the same side (two of your followers, two guards of one hold) can duel each
   other. Without it those are refused, and everything else works the same.
@@ -66,7 +67,9 @@ version 1.70, so it loads on SE 1.5.97 as well as AE, without needing BEES.
 ### NPC against NPC
 
 - **Challenges.** An NPC may challenge someone nearby to a duel. The challenged NPC accepts or
-  declines in their own words. An unanswered challenge lapses after a minute.
+  declines in their own words. An unanswered challenge lapses after a minute. Daring the challenger
+  back counts as accepting, and so does coming to blows before answering: the fight is stopped and
+  you're asked, as for any accepted challenge, instead of it carrying on as a real fight.
 - **You decide.** When a challenge is accepted, you're asked first:
   - **Allow** lets the duel go ahead.
   - **Stop it** calls it off, and the two hear that you stopped it.
@@ -102,11 +105,27 @@ version 1.70, so it loads on SE 1.5.97 as well as AE, without needing BEES.
   their offer shows your record against them.
 - Records start with 0.5.0; duels fought on earlier versions aren't counted.
 
+### The card (Magelight UI 1.11.0 or newer)
+
+Press Magelight's key (PageUp unless you changed it) with no page open, and pick **To the Yield** from
+the list of mod pages. Two tabs:
+
+- **Record**: your duel record, as the Duel Record power shows it.
+- **Arrange a duel**: pick **Combatant A** and **Combatant B** from the people near you (about 28 m),
+  you among them, and **Begin the duel**. You're arranging it, so nobody is asked: no challenge, no
+  confirmation. Under the picks the page says whether that pair can fight, and why not when they
+  can't (a duel already on, a child, too far apart, a follower without SeverActions...). SkyrimNet
+  hears that you set the duel up.
+
+Without Magelight 1.11.0 there's no card; the Duel Record power still works.
+
 ### Bystanders (needs SPID)
 
 While any duel is fought, NPCs within about 8 m of you who aren't in it turn ghost: blows pass
 through them, so a wild swing in a crowded hall doesn't hurt the Jarl or count as an assault. They
-turn solid again when the duel ends. An NPC who was already a ghost stays one.
+turn solid again when the duel ends. An NPC who was already a ghost stays one. Since 0.9.0 anyone
+left a ghost by mistake (a bystander in one duel and a duelist in the next) is made solid when the
+next duel starts or ends, or on loading a save.
 
 ## Console levers
 
@@ -138,7 +157,8 @@ turn solid again when the duel ends. An NPC who was already a ghost stays one.
 | `scripts/TTY_SA.psc` | Whether SeverActions' Duel API is there; names no SeverActions script, so it loads without it |
 | `scripts/TTY_SABridge.psc` | Every SeverActions call, made only after `TTY_SA` says it's there. SeverActions' scripts are compiled against, never shipped |
 | `scripts/TTY_UI.psc` | Every Magelight UI call, behind a check that Magelight is installed, new enough and ready |
-| `magelight/ToTheYield/` | The Magelight page: both confirmations and the record, in Windows' own fonts (nothing bundled) |
+| `magelight/ToTheYield/` | The Magelight page: the confirmations, the record and the hub (record + Arrange a duel), in Windows' own fonts (nothing bundled), and the mod-list card's `icon.png` |
+| `tools/gen_icon.py` | Draws `icon.png` (two crossed blades, Pillow); no art copied |
 | `imports/` | Magelight's Papyrus header, compiled against and never shipped (Magelight installs its own) |
 | `ToTheYield_DISTR.ini` | SPID gives every NPC the (conditional) bystander ability |
 | `spriggit/ToTheYield/` | The plugin as Spriggit JSON: two quests (one per duel kind, Essential aliases), the confirm and yield boxes, the bystander ability, the Duel Record power, a faction, a keyword, three globals |

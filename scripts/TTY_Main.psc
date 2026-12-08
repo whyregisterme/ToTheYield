@@ -99,6 +99,7 @@ int Property CooldownSeconds = 120 AutoReadOnly          ; before BeginDuel is o
 float Property RekickSeconds = 1.0 AutoReadOnly          ; between StartCombat retries
 float Property EngageGraceSeconds = 4.0 AutoReadOnly     ; opponent out of the fight this long = called off
 float Property SAStartSeconds = 15.0 AutoReadOnly        ; SeverActions' companion duel must start within this
+float Property HubRadius = 2000.0 AutoReadOnly           ; "Arrange a duel" lists people this near, about 28 m
 float Property YieldAgainSeconds = 15.0 AutoReadOnly     ; after a refused yield, before a spoken one counts again
 int Property StandUpSeconds = 30 AutoReadOnly            ; a refused opponent has this long to get back up
 
@@ -120,6 +121,7 @@ bool saStarted = false     ; SeverActions has freed the companion and started th
 float saStartedAt = 0.0
 bool uiShowing = false     ; the offer, or the record, is up on the page
 bool recordShowing = false ; it is the record (the Duel Record power), not an offer
+bool hubShowing = false    ; it is the hub (Magelight's mod list): the record and "Arrange a duel"
 bool yieldShowing = false  ; it is the opponent's yield, waiting on the player's answer
 bool npcKillable = false   ; the opponent was not essential before the duel made them so
 bool toTheDeath = false    ; the player refused a yield and chose a duel to the death
@@ -142,6 +144,7 @@ Function SetupUI()
     uiView = 0
     uiShowing = false
     recordShowing = false
+    hubShowing = false
     yieldShowing = false
     ; The Duel Record power works with or without Magelight (a message box then).
     Actor player = Game.GetPlayer()
@@ -165,6 +168,11 @@ Function SetupPage()
         RegisterForModEvent("Magelight_JS_ttyDuelChoice", "OnUiChoice")
         RegisterForModEvent("Magelight_UIModeExited", "OnUiExited")
         RegisterForModEvent("Magelight_ViewLoadFailed", "OnUiFailed")
+        ; The hub: a card in Magelight's mod list (host 1.11.0+), answering on its own listener.
+        if TTY_UI.AddHub(uiView, "ttyHubChoice")
+            RegisterForModEvent("Magelight_JS_ttyHubChoice", "OnHubChoice")
+            RegisterForModEvent("Magelight_LauncherOpen", "OnLauncherOpen")
+        endif
     endif
 EndFunction
 
@@ -338,6 +346,7 @@ Function OnUiExited(string asEventName, string asModId, float afView, Form akSen
     TTY_UI.Close(uiView)
     if recordShowing
         recordShowing = false
+        hubShowing = false
         return
     endif
     if yieldShowing
@@ -363,6 +372,7 @@ Function OnUiFailed(string asEventName, string asDetail, float afView, Form akSe
         TTY_UI.Close(afView as int)
         if recordShowing
             recordShowing = false
+            hubShowing = false
             Debug.MessageBox(TTY_Records.PlayerText())
         elseif yieldShowing
             yieldShowing = false
@@ -405,6 +415,152 @@ Function OnSADuelEnded(string asEventName, string asWhy, float afHandle, Form ak
     elseif asWhy == "load"
         EndDuel(None, None, "reloaded")
     endif
+EndFunction
+
+; ---------------------------------------------------------------------------------------------
+; The hub (0.9.0): To the Yield's card in Magelight's mod list (PageUp with no page open, host 1.11.0+).
+; Two tabs: the player's record, and "Arrange a duel": pick Combatant A and B from the people nearby
+; (the player among them) and begin. The player arranging it is the consent: no challenge, no
+; confirmation. The page asks for each pair whether it can duel ("check") before Begin is offered.
+; ---------------------------------------------------------------------------------------------
+
+; Magelight_LauncherOpen: the player picked our card. strArg is the modId, numArg the view.
+Function OnLauncherOpen(string asEventName, string asModId, float afView, Form akSender)
+    if uiView == 0 || afView as int != uiView || asModId != TTY_UI.ModId()
+        return
+    endif
+    OpenHub()
+EndFunction
+
+Function OpenHub()
+    if GetState() != "" || StorageUtil.GetIntValue(None, "TTY_NpcAsking", 0) == 1
+        Debug.Notification("To the Yield can wait until this duel is settled.")
+        return
+    endif
+    if UiReady()
+        uiShowing = true
+        recordShowing = true
+        hubShowing = true
+        string json = "{\"rec\":" + TTY_Records.PlayerJson() + ",\"people\":" + PeopleJson() + "}"
+        if TTY_UI.Open(uiView, "ttyHub", json)
+            return
+        endif
+        uiShowing = false
+        recordShowing = false
+        hubShowing = false
+    endif
+    Debug.MessageBox(TTY_Records.PlayerText())
+EndFunction
+
+; The people who could duel here: the player first, then every living, grown, loaded NPC within about
+; 28 m who is not hostile to the player. id is the FormID as a decimal int, f 1 for a follower,
+; d the distance in game units. Whether a pair can really duel is "check"'s job, not this list's.
+string Function PeopleJson()
+    Actor player = Game.GetPlayer()
+    string s = "[{\"id\":\"" + player.GetFormID() + "\",\"name\":\"" + JsonEscape(player.GetDisplayName()) + "\",\"you\":1,\"d\":0}"
+    Keyword npcKw = Game.GetFormFromFile(0x13794, "Skyrim.esm") as Keyword    ; ActorTypeNPC, matching only
+    ObjectReference[] refs = PO3_SKSEFunctions.FindAllReferencesWithKeyword(player, npcKw, HubRadius, false)
+    int i = 0
+    int n = 0
+    while refs && i < refs.Length && n < 40
+        Actor a = refs[i] as Actor
+        if a && a != player && !a.IsDead() && !a.IsChild() && !a.IsDisabled() && a.Is3DLoaded() \
+                && !a.IsHostileToActor(player) && a.GetDisplayName() != ""
+            int f = 0
+            if IsFollower(a)
+                f = 1
+            endif
+            s += ",{\"id\":\"" + a.GetFormID() + "\",\"name\":\"" + JsonEscape(a.GetDisplayName()) + "\",\"f\":" + f \
+                + ",\"d\":" + (a.GetDistance(player) as int) + "}"
+            n += 1
+        endif
+        i += 1
+    endwhile
+    return s + "]"
+EndFunction
+
+; The hub's answers: "close", "check|<idA>|<idB>" (the page stays up and hears ttyArrangeReason), or
+; "arrange|<idA>|<idB>" (the page closes and the duel begins).
+Function OnHubChoice(string asEventName, string asPayload, float afView, Form akSender)
+    if uiView == 0 || afView as int != uiView || !hubShowing
+        return
+    endif
+    string[] parts = PapyrusUtil.StringSplit(asPayload, "|")
+    string what = ""
+    if parts && parts.Length > 0
+        what = parts[0]
+    endif
+    if what == "check" && parts.Length == 3
+        string why = ArrangeReason(parts[1], parts[2])
+        TTY_UI.Send(uiView, "ttyArrangeReason", "{\"a\":\"" + parts[1] + "\",\"b\":\"" + parts[2] + "\",\"why\":\"" + JsonEscape(why) + "\"}")
+        return
+    endif
+    uiShowing = false
+    recordShowing = false
+    hubShowing = false
+    TTY_UI.Close(uiView)
+    if what == "arrange" && parts.Length == 3
+        Arrange(parts[1], parts[2])
+    endif
+EndFunction
+
+; "" when the two can duel now, else why not, in the words the page shows.
+string Function ArrangeReason(string asA, string asB)
+    Actor a = Game.GetForm(asA as int) as Actor
+    Actor b = Game.GetForm(asB as int) as Actor
+    Actor player = Game.GetPlayer()
+    if !a || !b
+        return "pick both combatants"
+    elseif a == b
+        return "pick two different people"
+    elseif a == player
+        return CannotDuelReason(b)
+    elseif b == player
+        return CannotDuelReason(a)
+    endif
+    TTY_NpcDuel npcDuel = NpcDuelScript()
+    if !npcDuel
+        return "To the Yield's NPC duels are not set up"
+    endif
+    return npcDuel.CannotDuelReason(a, b)
+EndFunction
+
+Function Arrange(string asA, string asB)
+    string why = ArrangeReason(asA, asB)
+    if why != ""
+        Debug.Notification("No duel: " + why + ".")
+        return
+    endif
+    Actor a = Game.GetForm(asA as int) as Actor
+    Actor b = Game.GetForm(asB as int) as Actor
+    Actor player = Game.GetPlayer()
+    if a == player
+        ArrangeDuel(b)
+    elseif b == player
+        ArrangeDuel(a)
+    else
+        NpcDuelScript().ArrangeDuel(a, b)
+    endif
+EndFunction
+
+; The player calls akNpc out from the hub: BeginDuel without the question, since the player asked.
+Function ArrangeDuel(Actor akNpc)
+    string reason = CannotDuelReason(akNpc)
+    if reason != "" || !OpponentAlias
+        Debug.Notification("No duel: " + reason + ".")
+        return
+    endif
+    npcKillable = !akNpc.IsEssential()
+    OpponentAlias.ForceRefTo(akNpc)
+    GoToState("Asking")
+    StorageUtil.SetIntValue(None, "TTY_Asking", 1)
+    Actor player = Game.GetPlayer()
+    SkyrimNetApi.RegisterEvent("persistent_generic", "{\"line\":\"" + JsonEscape(player.GetDisplayName() + " called " + akNpc.GetDisplayName() + " out to a duel to the yield.") + "\"}", akNpc, player)
+    Decide(0)
+EndFunction
+
+TTY_NpcDuel Function NpcDuelScript()
+    return Game.GetFormFromFile(0x805, "ToTheYield.esp") as TTY_NpcDuel
 EndFunction
 
 ; TTY_RecordPowerEffect: the Duel Record power. Not mid-duel or while a duel offer is up.
@@ -738,7 +894,7 @@ State Fighting
     ; Followers are teammates and are only kept out (KeepFollowersOut). Anyone else hitting either
     ; fighter means this is no longer a duel.
     Function OnOutsideAttack(Actor akAttacker)
-        if akAttacker && akAttacker != opponent && akAttacker != Game.GetPlayer() && !akAttacker.IsPlayerTeammate()
+        if akAttacker && akAttacker != opponent && akAttacker != Game.GetPlayer() && !akAttacker.IsPlayerTeammate() && !IsDuelistSummon(akAttacker)
             EndDuel(None, None, "interrupted")
         endif
     EndFunction
@@ -754,7 +910,7 @@ EndState
 ; The fight is paused on the opponent's yield. Anyone outside the duel joining in still calls it off.
 State Yielding
     Function OnOutsideAttack(Actor akAttacker)
-        if akAttacker && akAttacker != opponent && akAttacker != Game.GetPlayer() && !akAttacker.IsPlayerTeammate()
+        if akAttacker && akAttacker != opponent && akAttacker != Game.GetPlayer() && !akAttacker.IsPlayerTeammate() && !IsDuelistSummon(akAttacker)
             yieldPending = false
             EndDuel(None, None, "interrupted")
         endif
@@ -1035,10 +1191,36 @@ Function StopTheFight(Actor akNpc, bool abCalmPlayer)
         akNpc.StopCombat()
         akNpc.StopCombatAlarm()
         KeepFollowersOut(akNpc)
+        StopSummons(akNpc)
     endif
+    StopSummons(Game.GetPlayer())
     if abCalmPlayer
         Game.GetPlayer().StopCombatAlarm()
     endif
+EndFunction
+
+; A summon (an atronach, a familiar, a raised corpse) fights for whoever conjured it: one of the two
+; duellists' is part of the duel, as their magic is (user report 2026-11-11: any summon's first hit
+; called the duel off). Anyone else's summon is still an outsider.
+bool Function IsDuelistSummon(Actor akAttacker)
+    Actor commander = PO3_SKSEFunctions.GetCommandingActor(akAttacker)
+    return commander && (commander == opponent || commander == Game.GetPlayer())
+EndFunction
+
+; When the fight stops (a yield, the end), a duellist's summons stop with it: left alone, the winner's
+; atronach would go on hitting a yielded opponent. With no summons this is None, not an empty array.
+Function StopSummons(Actor akOwner)
+    Actor[] summons = PO3_SKSEFunctions.GetCommandedActors(akOwner)
+    if !summons
+        return
+    endif
+    int i = summons.Length
+    while i > 0
+        i -= 1
+        if summons[i]
+            summons[i].StopCombat()
+        endif
+    endwhile
 EndFunction
 
 ; Stops any follower who has joined in against the opponent.
@@ -1178,6 +1360,30 @@ Function RestoreRanks()
     StorageUtil.UnsetIntValue(None, "TTY_RankPlayerToNpc")
 EndFunction
 
+; Makes solid again everyone TTY_BystanderGhostEffect ghosted (StorageUtil list TTY_Ghosted) who should
+; not be a ghost now: every one of them once no duel is on, and a duelist at any time. The effect's own
+; start and finish can run late or out of order, and then nothing else would undo the ghost (0.9.0).
+; Global, so TTY_NpcDuel's guard calls it too.
+Function SweepGhosts() Global
+    GlobalVariable guard = Game.GetFormFromFile(0x807, "ToTheYield.esp") as GlobalVariable
+    Faction duelists = Game.GetFormFromFile(0x808, "ToTheYield.esp") as Faction
+    bool duelOn = guard && guard.GetValue() >= 1.0
+    int i = StorageUtil.FormListCount(None, "TTY_Ghosted")
+    while i > 0
+        i -= 1
+        Actor a = StorageUtil.FormListGet(None, "TTY_Ghosted", i) as Actor
+        if !a
+            StorageUtil.FormListRemoveAt(None, "TTY_Ghosted", i)
+        elseif !duelOn || (duelists && a.IsInFaction(duelists))
+            StorageUtil.FormListRemoveAt(None, "TTY_Ghosted", i)
+            if a.IsGhost()
+                Debug.Trace("[TTY] " + a.GetDisplayName() + " was still a ghost from the bystander guard: made solid")
+                a.SetGhost(false)
+            endif
+        endif
+    endwhile
+EndFunction
+
 ; The ghost ability's switch (see BystanderGuard). Duelists are marked so they stay solid.
 Function GuardOn(Actor akA, Actor akB)
     if !BystanderGuard || !DuelistFaction
@@ -1190,6 +1396,8 @@ Function GuardOn(Actor akA, Actor akB)
         akB.AddToFaction(DuelistFaction)
     endif
     BystanderGuard.SetValue(1)
+    ; A duelist left a ghost by an earlier duel's bystander guard could not be hit (J'zargo, 2026-12-07).
+    TTY_Main.SweepGhosts()
 EndFunction
 
 Function GuardOff(Actor akA, Actor akB)
@@ -1204,6 +1412,7 @@ Function GuardOff(Actor akA, Actor akB)
             akB.RemoveFromFaction(DuelistFaction)
         endif
     endif
+    TTY_Main.SweepGhosts()
 EndFunction
 
 ; Puts everything back, from any state. Runs on first start and when the quest is restarted.

@@ -13,6 +13,10 @@
     TTY_Main    calls window.ttyYield(json)    {name, how, death (1|0), murder (1|0), note}  and hears
                 window.ttyDuelChoice("accept"|"keep"|"death")  (the opponent yields). "To the death"
                 opens the second card, and "death" is sent only from there; Back returns to the first.
+    TTY_Main    calls window.ttyHub(json)      {rec: <as ttyRecord>, people:[{id, name, you, f, d}]}  (0.9.0:
+                Magelight's mod list opened it) and hears window.ttyHubChoice("close" | "check|idA|idB" |
+                "arrange|idA|idB"). "check" leaves the page up: the answer comes back as
+                window.ttyArrangeReason(json) {a, b, why}, why "" when the pair can duel.
   ttyOffer's json may also carry rec: the player's record against that opponent, or "".
   Each script registered its own listener, so an answer only reaches the one that asked.
   Same look as Hours Well Spent's page. Fonts are the ones Windows ships, as SeverActions does, so
@@ -77,6 +81,41 @@
   td { padding: 8px 0; border-top: 1px solid var(--line); }
   th.n, td.n { text-align: right; width: 44px; font-variant-numeric: tabular-nums; }
   button:focus { outline: 2px solid var(--ink-strong); outline-offset: 2px; }
+  /* The hub (0.9.0): Magelight's mod list opens it. Tabs, and a picker made the way SeverActions makes
+     its own: a button that opens a list of radio rows, no native select (Ultralight draws no popup). */
+  .card.wide { width: 640px; position: relative; }
+  .tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--line); }
+  .tab { height: 40px; padding: 0 16px; border: none; border-bottom: 2px solid transparent; border-radius: 0; color: var(--ink-soft); }
+  .tab.on { color: var(--ink-strong); border-bottom-color: var(--accent); }
+  .tab:hover { border-color: transparent; border-bottom-color: var(--edge-strong); color: var(--ink); }
+  .tab.on:hover { border-bottom-color: var(--accent); }
+  .panel { display: none; flex-direction: column; gap: 18px; }
+  .panel.on { display: flex; }
+  .pickrow { display: flex; align-items: center; gap: 14px; }
+  .pickrow label { width: 130px; font-family: var(--sans); font-size: 12px; font-weight: 600; letter-spacing: 0.14em; color: var(--ink-faint); }
+  .pickbtn { flex: 1 1 0; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; text-align: left; font-family: var(--serif); font-size: 18px; }
+  .pickbtn .none { color: var(--ink-faint); }
+  .pickbtn .caret { color: var(--ink-faint); font-family: var(--sans); font-size: 13px; }
+  .vs { margin: -6px 0; text-align: center; font-family: var(--serif-hero); font-size: 18px; color: var(--ink-faint); }
+  .why { margin: 0; min-height: 22px; font-family: var(--sans); font-size: 14px; color: var(--ink-soft); }
+  .why.ok { color: var(--accent); }
+  .why.no { color: #e3a08f; }
+  button:disabled { opacity: 0.45; cursor: default; }
+  button.primary:disabled:hover { background: var(--accent); }
+  .picker { display: none; position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: var(--card); border-radius: 4px; padding: 30px 36px; box-sizing: border-box; flex-direction: column; gap: 14px; }
+  .picker.on { display: flex; }
+  .picker h2 { margin: 0; font-family: var(--serif-hero); font-size: 24px; font-weight: 400; color: var(--ink-strong); }
+  .search { height: 40px; padding: 0 12px; box-sizing: border-box; background: transparent; color: var(--ink); border: 1px solid var(--edge-strong); border-radius: 3px; font-family: var(--sans); font-size: 15px; }
+  .search:focus { outline: none; border-color: var(--accent); }
+  .plist { flex: 1 1 auto; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+  .pgroup { margin: 10px 0 4px; font-family: var(--sans); font-size: 12px; font-weight: 600; letter-spacing: 0.14em; color: var(--ink-faint); }
+  .pgroup:first-child { margin-top: 0; }
+  .prow { height: 42px; display: flex; align-items: center; gap: 12px; padding: 0 12px; text-align: left; border-color: var(--line); flex: 0 0 auto; }
+  .prow .tick { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--edge-strong); flex: 0 0 auto; }
+  .prow.on .tick { background: var(--accent); border-color: var(--accent); }
+  .prow .pname { flex: 1 1 auto; font-family: var(--serif); font-size: 17px; }
+  .prow .pfar { font-size: 12px; color: var(--ink-faint); }
+  .prow:disabled .pname { color: var(--ink-faint); }
 </style>
 </head>
 <body>
@@ -150,6 +189,44 @@
   </div>
 </section>
 
+<section class="card wide" id="hub" aria-labelledby="hubTitle">
+  <div class="head">
+    <p class="kicker">TO THE YIELD</p>
+    <h1 id="hubTitle">Duels to the yield</h1>
+  </div>
+  <div class="tabs" role="tablist">
+    <button type="button" class="tab on" id="tabRec" data-tab="rec" role="tab">Record</button>
+    <button type="button" class="tab" id="tabArr" data-tab="arr" role="tab">Arrange a duel</button>
+  </div>
+  <div class="panel on" id="panelRec">
+    <div class="totals">
+      <div class="total"><b id="hubW">0</b><span>WON</span></div>
+      <div class="total"><b id="hubL">0</b><span>LOST</span></div>
+      <div class="total"><b id="hubD">0</b><span>DRAWN</span></div>
+    </div>
+    <div class="foes" id="hubFoes"></div>
+  </div>
+  <div class="panel" id="panelArr">
+    <div class="pickrow"><label for="pickA">COMBATANT A</label>
+      <button type="button" class="pickbtn" id="pickA" data-pick="a"></button></div>
+    <p class="vs" aria-hidden="true">against</p>
+    <div class="pickrow"><label for="pickB">COMBATANT B</label>
+      <button type="button" class="pickbtn" id="pickB" data-pick="b"></button></div>
+    <p class="why" id="arrWhy" aria-live="polite"></p>
+    <p class="note">Weapons and magic, until one of them yields or goes down. You are arranging it: nobody is asked.</p>
+    <button type="button" class="primary" id="arrBegin" data-ml-sound="ok" disabled>Begin the duel</button>
+  </div>
+  <div class="buttons">
+    <button type="button" class="quiet" id="hubClose" data-choice="close" data-ml-sound="cancel">Close</button>
+  </div>
+  <div class="picker" id="picker" role="dialog" aria-labelledby="pickerTitle">
+    <h2 id="pickerTitle"></h2>
+    <input class="search" id="pickerSearch" type="text" placeholder="Filter by name" aria-label="Filter by name">
+    <div class="plist" id="pickerList"></div>
+    <button type="button" class="quiet" id="pickerCancel" data-ml-sound="cancel">Back</button>
+  </div>
+</section>
+
 <section class="card" id="yield" aria-labelledby="yieldTitle">
   <div class="head">
     <p class="kicker">TO THE YIELD</p>
@@ -189,10 +266,10 @@
   }
   function text(id, value) { document.getElementById(id).textContent = value || ''; }
   // Which card is up, and so which script's listener its answer goes to.
-  var LISTENER = { offer: 'ttyDuelChoice', npc: 'ttyNpcChoice', npcdeath: 'ttyNpcChoice', record: 'ttyDuelChoice', yield: 'ttyDuelChoice', death: 'ttyDuelChoice' };
-  var CARDS = ['offer', 'npc', 'npcdeath', 'record', 'yield', 'death'];
+  var LISTENER = { offer: 'ttyDuelChoice', npc: 'ttyNpcChoice', npcdeath: 'ttyNpcChoice', record: 'ttyDuelChoice', yield: 'ttyDuelChoice', death: 'ttyDuelChoice', hub: 'ttyHubChoice' };
+  var CARDS = ['offer', 'npc', 'npcdeath', 'record', 'yield', 'death', 'hub'];
   // What Escape answers on each card. On a yield it accepts, the answer that can't hurt anyone.
-  var ESCAPE = { offer: 'quiet', npc: 'quiet', npcdeath: 'quiet', record: 'quiet', yield: 'accept', death: 'back' };
+  var ESCAPE = { offer: 'quiet', npc: 'quiet', npcdeath: 'quiet', record: 'quiet', yield: 'accept', death: 'back', hub: 'close' };
   var current = '';
   var answered = false;
   function show(id, focusId) {
@@ -234,14 +311,19 @@
 
   // {name, w, l, d, foes:[{name, w, l, d, r}]}: the player's side. Most-fought opponents first.
   window.ttyRecord = function (arg) {
-    var d = parse(arg);
-    text('recW', String(d.w || 0));
-    text('recL', String(d.l || 0));
-    text('recD', String(d.d || 0));
+    fillRecord(parse(arg), 'rec');
+    show('record', 'recClose');
+  };
+
+  // The record into the elements <prefix>W, L, D and Foes: the record card's, or the hub's.
+  function fillRecord(d, prefix) {
+    text(prefix + 'W', String(d.w || 0));
+    text(prefix + 'L', String(d.l || 0));
+    text(prefix + 'D', String(d.d || 0));
     var foes = (d.foes || []).slice().sort(function (x, y) {
       return (y.w + y.l + y.d) - (x.w + x.l + x.d);
     });
-    var box = document.getElementById('recFoes');
+    var box = document.getElementById(prefix + 'Foes');
     box.textContent = '';
     if (!foes.length) {
       var p = document.createElement('p');
@@ -269,8 +351,170 @@
       });
       box.appendChild(t);
     }
-    show('record', 'recClose');
+  }
+
+  // ---- The hub -------------------------------------------------------------------------------
+  var people = [];          // [{id, name, you, f, d}], the player first
+  var picks = { a: '', b: '' };
+  var pairOk = false;
+  var picking = '';         // 'a' or 'b' while the picker is up
+
+  function byId(id) {
+    for (var i = 0; i < people.length; i++) { if (people[i].id === id) { return people[i]; } }
+    return null;
+  }
+
+  function tab(which) {
+    var rec = which !== 'arr';
+    document.getElementById('tabRec').classList.toggle('on', rec);
+    document.getElementById('tabArr').classList.toggle('on', !rec);
+    document.getElementById('panelRec').classList.toggle('on', rec);
+    document.getElementById('panelArr').classList.toggle('on', !rec);
+  }
+
+  function drawPick(slot) {
+    var b = document.getElementById(slot === 'a' ? 'pickA' : 'pickB');
+    var p = byId(picks[slot]);
+    b.textContent = '';
+    var n = document.createElement('span');
+    if (p) { n.textContent = p.you ? p.name + ' (you)' : p.name; } else { n.className = 'none'; n.textContent = 'Choose someone'; }
+    var c = document.createElement('span');
+    c.className = 'caret';
+    c.textContent = '\u25BE';
+    b.appendChild(n);
+    b.appendChild(c);
+  }
+
+  function setWhy(msg, kind) {
+    var w = document.getElementById('arrWhy');
+    w.textContent = msg;
+    w.className = 'why' + (kind ? ' ' + kind : '');
+  }
+
+  // Both picked: ask the script whether they can duel. Begin waits for the answer.
+  function checkPair() {
+    pairOk = false;
+    document.getElementById('arrBegin').disabled = true;
+    drawPick('a');
+    drawPick('b');
+    if (!picks.a || !picks.b) { setWhy(''); return; }
+    if (picks.a === picks.b) { setWhy('Pick two different people.', 'no'); return; }
+    setWhy('Checking\u2026');
+    if (typeof window.ttyHubChoice === 'function') { window.ttyHubChoice('check|' + picks.a + '|' + picks.b); }
+  }
+
+  // {rec, people}
+  window.ttyHub = function (arg) {
+    var d = parse(arg);
+    fillRecord(d.rec || {}, 'hub');
+    people = (d.people || []).slice().sort(function (x, y) {
+      return (y.you ? 1 : 0) - (x.you ? 1 : 0) || (y.f ? 1 : 0) - (x.f ? 1 : 0) || (x.d || 0) - (y.d || 0);
+    });
+    picks.a = people.length && people[0].you ? people[0].id : '';
+    picks.b = '';
+    closePicker();
+    tab('rec');
+    checkPair();
+    show('hub', 'tabRec');
   };
+
+  // {a, b, why}: the answer to "check". Only the pair still picked counts.
+  window.ttyArrangeReason = function (arg) {
+    var d = parse(arg);
+    if (current !== 'hub' || d.a !== picks.a || d.b !== picks.b) { return; }
+    pairOk = !d.why;
+    document.getElementById('arrBegin').disabled = !pairOk;
+    if (pairOk) {
+      setWhy(nameOf(picks.a) + ' and ' + nameOf(picks.b) + ' can fight.', 'ok');
+    } else {
+      var why = String(d.why);
+      setWhy(why.charAt(0).toUpperCase() + why.slice(1) + '.', 'no');
+    }
+  };
+
+  function nameOf(id) { var p = byId(id); return p ? (p.you ? 'You' : p.name) : ''; }
+
+  function openPicker(slot) {
+    picking = slot;
+    text('pickerTitle', slot === 'a' ? 'Combatant A' : 'Combatant B');
+    var search = document.getElementById('pickerSearch');
+    search.value = '';
+    search.style.display = people.length > 8 ? '' : 'none';
+    drawList();
+    document.getElementById('picker').classList.add('on');
+    var first = document.querySelector('#pickerList .prow.on') || document.querySelector('#pickerList .prow:not([disabled])');
+    if (people.length > 8) { search.focus(); } else if (first) { first.focus(); }
+  }
+
+  function closePicker() {
+    picking = '';
+    document.getElementById('picker').classList.remove('on');
+  }
+
+  // Grouped as SeverActions groups its lists: you, your followers, everyone else nearest first.
+  function drawList() {
+    var box = document.getElementById('pickerList');
+    var q = document.getElementById('pickerSearch').value.trim().toLowerCase();
+    var other = picking === 'a' ? picks.b : picks.a;
+    box.textContent = '';
+    var groups = [['YOU', function (p) { return p.you; }],
+                  ['YOUR FOLLOWERS', function (p) { return !p.you && p.f; }],
+                  ['NEARBY', function (p) { return !p.you && !p.f; }]];
+    var shown = 0;
+    groups.forEach(function (g) {
+      var rows = people.filter(function (p) { return g[1](p) && (!q || p.name.toLowerCase().indexOf(q) >= 0); });
+      if (!rows.length) { return; }
+      var h = document.createElement('div');
+      h.className = 'pgroup';
+      h.textContent = g[0];
+      box.appendChild(h);
+      rows.forEach(function (p) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'prow' + (picks[picking] === p.id ? ' on' : '');
+        b.setAttribute('data-ml-sound', 'ok');
+        b.disabled = p.id === other;
+        var t = document.createElement('span'); t.className = 'tick';
+        var n = document.createElement('span'); n.className = 'pname'; n.textContent = p.name;
+        b.appendChild(t);
+        b.appendChild(n);
+        if (!p.you) {
+          var m = document.createElement('span'); m.className = 'pfar';
+          m.textContent = Math.max(1, Math.round((p.d || 0) / 70)) + ' m';
+          b.appendChild(m);
+        }
+        b.addEventListener('click', function () {
+          picks[picking] = p.id;
+          var slot = picking;
+          closePicker();
+          checkPair();
+          document.getElementById(slot === 'a' ? 'pickA' : 'pickB').focus();
+        });
+        box.appendChild(b);
+        shown++;
+      });
+    });
+    if (!shown) {
+      var e = document.createElement('p');
+      e.className = 'note';
+      e.textContent = q ? 'No one by that name here.' : 'No one else is near enough.';
+      box.appendChild(e);
+    }
+  }
+
+  document.getElementById('tabRec').addEventListener('click', function () { tab('rec'); });
+  document.getElementById('tabArr').addEventListener('click', function () { tab('arr'); });
+  document.getElementById('pickA').addEventListener('click', function () { openPicker('a'); });
+  document.getElementById('pickB').addEventListener('click', function () { openPicker('b'); });
+  document.getElementById('pickerCancel').addEventListener('click', function () {
+    var slot = picking;
+    closePicker();
+    document.getElementById(slot === 'b' ? 'pickB' : 'pickA').focus();
+  });
+  document.getElementById('pickerSearch').addEventListener('input', drawList);
+  document.getElementById('arrBegin').addEventListener('click', function () {
+    if (current === 'hub' && pairOk) { answer('arrange|' + picks.a + '|' + picks.b); }
+  });
 
   // {name, how: "downed"|"conceded", death: 1|0, murder: 1|0, note}. how is compared without case: Papyrus strings
   // can come back with another script's capitals.
@@ -329,9 +573,19 @@
       if (f && f.getAttribute && f.getAttribute('data-choice')) {
         e.preventDefault();
         choose(f.getAttribute('data-choice'));
+      } else if (f && f.tagName === 'BUTTON' && !f.disabled) {
+        // The hub's own buttons (tabs, pickers, rows, Begin) answer to their click handlers.
+        e.preventDefault();
+        f.click();
       }
     } else if (e.key === 'Escape' || e.keyCode === 27) {
       e.preventDefault();
+      if (current === 'hub' && picking) {
+        var slot = picking;
+        closePicker();
+        document.getElementById(slot === 'b' ? 'pickB' : 'pickA').focus();
+        return;
+      }
       choose(ESCAPE[current]);
     }
   });

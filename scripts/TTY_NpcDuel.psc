@@ -80,6 +80,7 @@ float Property RekickSeconds = 1.0 AutoReadOnly
 float Property EngageGraceSeconds = 4.0 AutoReadOnly
 float Property SAStartSeconds = 15.0 AutoReadOnly        ; SeverActions' same-side duel must start within this
 float Property ChallengeSeconds = 60.0 AutoReadOnly       ; an unanswered challenge lapses after this
+float Property ChallengePollSeconds = 0.5 AutoReadOnly    ; how often a waiting challenge looks for blows
 int Property CooldownSeconds = 120 AutoReadOnly          ; before ChallengeDuel is offered again
 float Property AnswerSeconds = 30.0 AutoReadOnly         ; an offered yield the winner never answers stands
 float Property YieldAgainSeconds = 15.0 AutoReadOnly     ; after "fight on", before a spoken yield counts again
@@ -151,13 +152,42 @@ bool Function UiReady()
     return uiView != 0 && !uiShowing && UseMagelight && UseMagelight.GetValue() > 0
 EndFunction
 
-; Outside a fight the only update is the challenge expiry, registered by ChallengeDuel.
+; Outside a fight the only update is a waiting challenge's, registered by ChallengeDuel: it lapses after
+; ChallengeSeconds, and blows between the two count as their answer. Seen live 2026-12-07: Raddsgar
+; challenged Kassandra, she said yes in words but never took AcceptDuel, and when the player pressed,
+; SkyrimNet's own AttackTarget started a real fight with no duel's protection. Now that fight is stopped
+; and taken as the challenge accepted: the player is asked, as for any accepted challenge.
 Event OnUpdate()
-    if StorageUtil.GetFormValue(None, "TTY_NpcChallenger") && Utility.GetCurrentRealTime() - challengeTime >= ChallengeSeconds
+    Actor challenger = StorageUtil.GetFormValue(None, "TTY_NpcChallenger") as Actor
+    Actor target = StorageUtil.GetFormValue(None, "TTY_NpcChallengeTarget") as Actor
+    if !challenger || !target
+        return
+    endif
+    if Utility.GetCurrentRealTime() - challengeTime >= ChallengeSeconds
         Debug.Trace("[TTY] NPC duel challenge lapsed unanswered")
         ClearChallenge()
+        return
     endif
+    if FightingEachOther(challenger, target)
+        Debug.Trace("[TTY] " + challenger.GetDisplayName() + " and " + target.GetDisplayName()             + " came to blows before the challenge was answered: stopped, and taken as accepted")
+        challenger.StopCombat()
+        target.StopCombat()
+        challenger.StopCombatAlarm()
+        target.StopCombatAlarm()
+        int n = 0
+        while n < 8 && (challenger.IsInCombat() || target.IsInCombat())
+            Utility.Wait(0.25)
+            n += 1
+        endwhile
+        AcceptDuel(target)
+        return
+    endif
+    RegisterForSingleUpdate(ChallengePollSeconds)
 EndEvent
+
+bool Function FightingEachOther(Actor a, Actor b)
+    return (a.IsInCombat() && a.GetCombatTarget() == b) || (b.IsInCombat() && b.GetCombatTarget() == a)
+EndFunction
 
 ; ---------------------------------------------------------------------------------------------
 ; SkyrimNet actions
@@ -172,6 +202,13 @@ Function ChallengeDuel(Actor akChallenger, Actor akTarget)
     Debug.Trace("[TTY] ChallengeDuel: " + akChallenger.GetDisplayName() + " -> " + akTarget.GetDisplayName())
     if akTarget == Game.GetPlayer()
         ; The player's own duels are BeginDuel (TTY_Main). Nothing to record here.
+        return
+    endif
+    ; The one challenged daring the challenger back is a yes (Kassandra to Raddsgar, 2026-12-07: SkyrimNet
+    ; had listed her actions before his challenge existed, so AcceptDuel was not among them).
+    if StorageUtil.GetIntValue(None, "TTY_NpcChallengePending", 0) == 1 && GetState() == ""             && akChallenger == StorageUtil.GetFormValue(None, "TTY_NpcChallengeTarget") as Actor             && akTarget == StorageUtil.GetFormValue(None, "TTY_NpcChallenger") as Actor
+        Debug.Trace("[TTY] " + akChallenger.GetDisplayName() + " dared their challenger back: taken as accepting")
+        AcceptDuel(akChallenger)
         return
     endif
     ; Tested live: the challenger, hearing their own challenge recorded, issued it again while the
@@ -194,7 +231,7 @@ Function ChallengeDuel(Actor akChallenger, Actor akTarget)
     StorageUtil.SetStringValue(akTarget, "TTY_NpcChallengerName", akChallenger.GetDisplayName())
     challengeTime = Utility.GetCurrentRealTime()
     SkyrimNetApi.RegisterEvent("persistent_generic", "{\"line\":\"" + JsonEscape(akChallenger.GetDisplayName() + " challenged " + akTarget.GetDisplayName() + " to a duel with weapons and magic.") + "\"}", akChallenger, akTarget)
-    RegisterForSingleUpdate(ChallengeSeconds + 1.0)
+    RegisterForSingleUpdate(ChallengePollSeconds)
 EndFunction
 
 ; AcceptDuel.yaml: the challenged speaker says yes. The player still gets the last word.
@@ -242,6 +279,30 @@ Function AcceptDuel(Actor akAccepter)
         uiShowing = false
     endif
     AskWithBox()
+EndFunction
+
+; The hub's "Arrange a duel" (TTY_Main.Arrange): the player sets two NPCs on each other. AcceptDuel without
+; the challenge or the question, since the player asked for it. Any waiting challenge gives way.
+Function ArrangeDuel(Actor akA, Actor akB)
+    if GetState() != ""
+        Debug.Notification("No duel: an NPC duel is already under way.")
+        return
+    endif
+    ClearChallenge()
+    string reason = CannotDuelReason(akA, akB)
+    if reason != "" || !DuelistA || !DuelistB
+        Debug.Notification("No duel: " + reason + ".")
+        return
+    endif
+    aKillable = !akA.IsEssential()
+    bKillable = !akB.IsEssential()
+    DuelistA.ForceRefTo(akA)
+    DuelistB.ForceRefTo(akB)
+    GoToState("Asking")
+    StorageUtil.SetIntValue(None, "TTY_NpcAsking", 1)
+    Actor player = Game.GetPlayer()
+    SkyrimNetApi.RegisterEvent("persistent_generic", "{\"line\":\"" + JsonEscape(player.GetDisplayName() + " set " + akA.GetDisplayName() + " and " + akB.GetDisplayName() + " to fight a duel to the yield.") + "\"}", akA, akB)
+    Decide(0)
 EndFunction
 
 Function AskWithBox()
@@ -711,7 +772,7 @@ State Fighting
 
     ; Someone outside the duel hitting either duelist means it is no longer a duel.
     Function OnOutsideAttack(Actor akVictim, Actor akAttacker)
-        if akAttacker && akAttacker != duelA && akAttacker != duelB
+        if akAttacker && akAttacker != duelA && akAttacker != duelB && !IsDuelistSummon(akAttacker)
             EndDuel(None, None, "interrupted")
         endif
     EndFunction
@@ -783,7 +844,7 @@ State Offered
     EndFunction
 
     Function OnOutsideAttack(Actor akVictim, Actor akAttacker)
-        if akAttacker && akAttacker != duelA && akAttacker != duelB
+        if akAttacker && akAttacker != duelA && akAttacker != duelB && !IsDuelistSummon(akAttacker)
             EndDuel(None, None, "interrupted")
         endif
     EndFunction
@@ -798,7 +859,7 @@ EndState
 ; The player decides on a fight to the death (the game is paused for the box or the page).
 State AskingDeath
     Function OnOutsideAttack(Actor akVictim, Actor akAttacker)
-        if akAttacker && akAttacker != duelA && akAttacker != duelB
+        if akAttacker && akAttacker != duelA && akAttacker != duelB && !IsDuelistSummon(akAttacker)
             EndDuel(None, None, "interrupted")
         endif
     EndFunction
@@ -996,10 +1057,34 @@ EndFunction
 Function StopBoth(Actor a, Actor b)
     if a
         a.StopCombat()
+        StopSummons(a)
     endif
     if b
         b.StopCombat()
+        StopSummons(b)
     endif
+EndFunction
+
+; A summon fights for whoever conjured it: one of the duellists' is part of the duel, as their magic is
+; (user report 2026-11-11: any summon's first hit called the duel off). Anyone else's is an outsider.
+bool Function IsDuelistSummon(Actor akAttacker)
+    Actor commander = PO3_SKSEFunctions.GetCommandingActor(akAttacker)
+    return commander && (commander == duelA || commander == duelB)
+EndFunction
+
+; A stopped fight stops the duellists' summons too, or the winner's would go on hitting a yielded loser.
+Function StopSummons(Actor akOwner)
+    Actor[] summons = PO3_SKSEFunctions.GetCommandedActors(akOwner)
+    if !summons
+        return
+    endif
+    int i = summons.Length
+    while i > 0
+        i -= 1
+        if summons[i]
+            summons[i].StopCombat()
+        endif
+    endwhile
 EndFunction
 
 Function LeaveBrawl(Actor a, Actor b)
@@ -1118,6 +1203,8 @@ Function GuardOn(Actor akA, Actor akB)
         akB.AddToFaction(DuelistFaction)
     endif
     BystanderGuard.SetValue(1)
+    ; A duelist left a ghost by an earlier duel's bystander guard could not be hit (J'zargo, 2026-12-07).
+    TTY_Main.SweepGhosts()
 EndFunction
 
 Function GuardOff(Actor akA, Actor akB)
@@ -1132,6 +1219,7 @@ Function GuardOff(Actor akA, Actor akB)
             akB.RemoveFromFaction(DuelistFaction)
         endif
     endif
+    TTY_Main.SweepGhosts()
 EndFunction
 
 ; Puts everything back, from any state. Runs on first start and when the quest is restarted.
