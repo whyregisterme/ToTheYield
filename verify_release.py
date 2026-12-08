@@ -51,6 +51,8 @@ expected = [
     'Scripts/TTY_RecordPowerEffect.pex',
     'Scripts/TTY_SA.pex',
     'Scripts/TTY_SABridge.pex',
+    'Scripts/TTY_SBKO.pex',
+    'Scripts/TTY_SBKOBridge.pex',
     'Magelight/ToTheYield/manifest.json',
     'Magelight/ToTheYield/views/tty_page/index.html',
     'ToTheYield_DISTR.ini',
@@ -73,6 +75,9 @@ for n in names:
     # SeverActions' scripts are compiled against (TTY_SABridge), never shipped: SeverActions installs them.
     if n.lower().startswith(('scripts/severactions', 'source/scripts/severactions')):
         problems.append(f'ships a SeverActions file it must not: {n}')
+    # Likewise SimpleBleedoutKO's SBKO_API (TTY_SBKOBridge compiles against it).
+    if n.lower().startswith(('scripts/sbko_', 'source/scripts/sbko_')):
+        problems.append(f'ships a SimpleBleedoutKO file it must not: {n}')
 
 # Magelight refuses a manifest whose modId is not its folder's name, so only ours, matching.
 ml = 'Magelight/'

@@ -1127,6 +1127,9 @@ Function FinishDuel(Actor akWinner, Actor akLoser, string asHow)
         endif
         player.RemoveFromFaction(BrawlFaction)
     endif
+    ; 0.9.1-test1: a loser still on the ground goes to SimpleBleedoutKO, which keeps them down (TTY_SBKO).
+    ; Never the player: SimpleBleedoutKO refuses them.
+    bool knockedOut = TTY_SBKO.KnockOut(akLoser, akWinner, asHow)
     ; Clear the duel keys now, not after the waits below: while TTY_Opponent is set, YieldDuel is
     ; still offered, and in testing the opponent answered the outcome narration by conceding again.
     ; The alias (the NPC's protection) stays filled until step 4.
@@ -1145,18 +1148,20 @@ Function FinishDuel(Actor akWinner, Actor akLoser, string asHow)
     ; 2. Tell SkyrimNet. DirectNarration is stored, and one NPC (usually the opponent) responds.
     ;    A concession needs no narration: YieldDuel.yaml's eventString already recorded it, and
     ;    the opponent said it out loud.
-    if asHow != "conceded"
+    if knockedOut
+        SkyrimNetApi.DirectNarration(TTY_SBKO.Told(akWinner, akLoser), npc, player)
+    elseif asHow != "conceded"
         SkyrimNetApi.DirectNarration(Outcome(npc, akWinner, akLoser, asHow), npc, player)
     endif
 
-    ; 3. Whoever went down gets enough health back to stand up.
+    ; 3. Whoever went down gets enough health back to stand up (not a loser SimpleBleedoutKO holds).
     Utility.Wait(1.0)
     StopTheFight(npc, calmPlayer)
     float playerBaseHealth = player.GetBaseActorValue("Health")
     if player.GetActorValue("Health") < playerBaseHealth * 0.1
         player.RestoreActorValue("Health", playerBaseHealth * RecoverHealthFraction)
     endif
-    if npc && !npc.IsDead() && npc.IsBleedingOut()
+    if npc && !knockedOut && !npc.IsDead() && npc.IsBleedingOut()
         npc.RestoreActorValue("Health", npc.GetBaseActorValue("Health") * RecoverHealthFraction)
     endif
 
@@ -1169,7 +1174,7 @@ Function FinishDuel(Actor akWinner, Actor akLoser, string asHow)
     RestoreCrimeFaction()
     RestorePlayerEssential()
     int waited = 0
-    while npc && npc.IsBleedingOut() && waited < 10
+    while npc && !knockedOut && npc.IsBleedingOut() && waited < 10
         Utility.Wait(1.0)
         waited += 1
     endwhile

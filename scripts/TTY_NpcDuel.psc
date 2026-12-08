@@ -1007,6 +1007,8 @@ Function FinishDuel(Actor akWinner, Actor akLoser, string asHow)
     StopBoth(a, b)
     LeaveBrawl(a, b)
     GuardOff(a, b)
+    ; 0.9.1-test1: a loser still on the ground goes to SimpleBleedoutKO, which keeps them down (TTY_SBKO).
+    bool knockedOut = TTY_SBKO.KnockOut(akLoser, akWinner, asHow)
     StorageUtil.UnsetIntValue(None, "TTY_NpcDuelActive")
     StorageUtil.UnsetStringValue(None, "TTY_NpcStatus")
     ClearDuelistKeys(a)
@@ -1026,21 +1028,32 @@ Function FinishDuel(Actor akWinner, Actor akLoser, string asHow)
     ;    already recorded it, and the winner said it out loud. "stopped" was narrated as the player
     ;    stepped in (DecideDeath).
     SkyrimNetApi.SetActionCooldown("ChallengeDuel", CooldownSeconds)
-    if asHow != "accepted" && asHow != "stopped"
+    if knockedOut
+        SkyrimNetApi.DirectNarration(TTY_SBKO.Told(akWinner, akLoser), a, b)
+    elseif asHow != "accepted" && asHow != "stopped"
         SkyrimNetApi.DirectNarration(Outcome(a, b, akWinner, akLoser, asHow), a, b)
     endif
 
     ; 3. Whoever went down gets enough health back to stand up.
     Utility.Wait(1.0)
     StopBoth(a, b)
-    RecoverIfDown(a)
-    RecoverIfDown(b)
+    if !knockedOut || akLoser != a
+        RecoverIfDown(a)
+    endif
+    if !knockedOut || akLoser != b
+        RecoverIfDown(b)
+    endif
 
     ; 4. Release the aliases (the protection) once both are back on their feet.
     Utility.Wait(3.0)
     StopBoth(a, b)
     int waited = 0
-    while ((a && a.IsBleedingOut()) || (b && b.IsBleedingOut())) && waited < 10
+    ; A loser SimpleBleedoutKO holds stays down: waiting on them would only use up the ten seconds.
+    Actor heldDown = None
+    if knockedOut
+        heldDown = akLoser
+    endif
+    while ((a && a != heldDown && a.IsBleedingOut()) || (b && b != heldDown && b.IsBleedingOut())) && waited < 10
         Utility.Wait(1.0)
         waited += 1
     endwhile
