@@ -17,11 +17,28 @@ bool Function Present() Global
 EndFunction
 
 ; True = SimpleBleedoutKO holds akLoser knocked out from now on: do not stand them up.
-bool Function KnockOut(Actor akLoser, Actor akWinner, string asHow) Global
-    if !akLoser || akLoser == Game.GetPlayer() || akLoser.IsDead() || !akLoser.IsBleedingOut() || asHow == "killed"
-        return false
+; abWentDown: whether the loser was on the ground when the duel was decided, read BEFORE any cleanup. test1 read
+; it here instead, after SeverActions' Duel_End, which had already put a companion back (seen live 2026-12-08:
+; Vyctorelle beaten, never handed over). Every skip is traced, with its reason.
+bool Function KnockOut(Actor akLoser, Actor akWinner, string asHow, bool abWentDown) Global
+    string why = ""
+    if !akLoser
+        why = "no loser"
+    elseif akLoser == Game.GetPlayer()
+        why = "the loser is the player"
+    elseif asHow == "killed" || akLoser.IsDead()
+        why = "the loser is dead"
+    elseif !abWentDown
+        why = "the loser did not go down (" + asHow + ")"
+    elseif !Present()
+        why = "SimpleBleedoutKO is not loaded"
+    elseif TTY_SBKOBridge.ApiVersion() < 1
+        why = "SimpleBleedoutKO has no SBKO_API"
     endif
-    if !Present() || TTY_SBKOBridge.ApiVersion() < 1
+    if why != ""
+        if akLoser
+            Debug.Trace("[TTY] SimpleBleedoutKO: " + akLoser.GetDisplayName() + " not handed over: " + why)
+        endif
         return false
     endif
     bool taken = TTY_SBKOBridge.TakeOver(akLoser, akWinner)

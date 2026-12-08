@@ -1105,6 +1105,8 @@ EndState
 Function FinishDuel(Actor akWinner, Actor akLoser, string asHow)
     Actor player = Game.GetPlayer()
     Actor npc = opponent
+    ; Read before anything below can stand them up (SeverActions' Duel_End does, for a companion).
+    bool loserDown = akLoser && akLoser.IsBleedingOut()
     TTY_Records.Result(player, npc, akWinner, asHow)
     ; SeverActions stops the fight and gives a companion back to their framework.
     if saHandle > 0
@@ -1129,7 +1131,7 @@ Function FinishDuel(Actor akWinner, Actor akLoser, string asHow)
     endif
     ; 0.9.1-test1: a loser still on the ground goes to SimpleBleedoutKO, which keeps them down (TTY_SBKO).
     ; Never the player: SimpleBleedoutKO refuses them.
-    bool knockedOut = TTY_SBKO.KnockOut(akLoser, akWinner, asHow)
+    bool knockedOut = TTY_SBKO.KnockOut(akLoser, akWinner, asHow, loserDown)
     ; Clear the duel keys now, not after the waits below: while TTY_Opponent is set, YieldDuel is
     ; still offered, and in testing the opponent answered the outcome narration by conceding again.
     ; The alias (the NPC's protection) stays filled until step 4.

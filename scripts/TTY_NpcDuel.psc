@@ -996,6 +996,8 @@ EndFunction
 Function FinishDuel(Actor akWinner, Actor akLoser, string asHow)
     Actor a = duelA
     Actor b = duelB
+    ; Read before anything below can stand them up (SeverActions' Duel_End does, for a companion).
+    bool loserDown = akLoser && akLoser.IsBleedingOut()
     TTY_Records.Result(a, b, akWinner, asHow)
     if saHandle > 0
         int h = saHandle
@@ -1008,7 +1010,7 @@ Function FinishDuel(Actor akWinner, Actor akLoser, string asHow)
     LeaveBrawl(a, b)
     GuardOff(a, b)
     ; 0.9.1-test1: a loser still on the ground goes to SimpleBleedoutKO, which keeps them down (TTY_SBKO).
-    bool knockedOut = TTY_SBKO.KnockOut(akLoser, akWinner, asHow)
+    bool knockedOut = TTY_SBKO.KnockOut(akLoser, akWinner, asHow, loserDown)
     StorageUtil.UnsetIntValue(None, "TTY_NpcDuelActive")
     StorageUtil.UnsetStringValue(None, "TTY_NpcStatus")
     ClearDuelistKeys(a)
