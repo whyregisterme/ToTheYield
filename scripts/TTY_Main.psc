@@ -549,9 +549,11 @@ Function OnHubChoice(string asEventName, string asPayload, float afView, Form ak
 EndFunction
 
 ; "" when the two can duel now, else why not, in the words the page shows.
+; GetFormEx, not GetForm: GetForm returns None for a spawned NPC (an FF... FormID), so a placeatme'd
+; guard answered "pick both combatants" (seen live 2026-12-09, Hogondar and Dalen).
 string Function ArrangeReason(string asA, string asB)
-    Actor a = Game.GetForm(asA as int) as Actor
-    Actor b = Game.GetForm(asB as int) as Actor
+    Actor a = Game.GetFormEx(asA as int) as Actor
+    Actor b = Game.GetFormEx(asB as int) as Actor
     Actor player = Game.GetPlayer()
     if !a || !b
         return "pick both combatants"
@@ -575,8 +577,8 @@ Function Arrange(string asA, string asB)
         Debug.Notification("No duel: " + why + ".")
         return
     endif
-    Actor a = Game.GetForm(asA as int) as Actor
-    Actor b = Game.GetForm(asB as int) as Actor
+    Actor a = Game.GetFormEx(asA as int) as Actor
+    Actor b = Game.GetFormEx(asB as int) as Actor
     Actor player = Game.GetPlayer()
     if a == player
         ArrangeDuel(b)
