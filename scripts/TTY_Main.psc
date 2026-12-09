@@ -98,6 +98,8 @@ float Property RecoverHealthFraction = 0.3 AutoReadOnly  ; of base health, for w
 int Property CooldownSeconds = 120 AutoReadOnly          ; before BeginDuel is offered again
 float Property RekickSeconds = 1.0 AutoReadOnly          ; between StartCombat retries
 float Property EngageGraceSeconds = 4.0 AutoReadOnly
+float Property UiRetrySeconds = 5.0 AutoReadOnly        ; between tries to set up the page after a load
+int Property UiRetryCount = 6 AutoReadOnly              ; tries, so about 30 s after the load
 float Property KOWatchSeconds = 5.0 AutoReadOnly        ; how often a loser SimpleBleedoutKO holds is looked at     ; opponent out of the fight this long = called off
 float Property SAStartSeconds = 15.0 AutoReadOnly        ; SeverActions' companion duel must start within this
 float Property HubRadius = 2000.0 AutoReadOnly           ; "Arrange a duel" lists people this near, about 28 m
@@ -117,6 +119,8 @@ float npcStartX = 0.0
 float npcStartY = 0.0
 int uiView = 0             ; the Magelight page this session, 0 = message boxes
 bool uiFailed = false      ; the page failed to load this session: message boxes, no retry
+bool hubAdded = false      ; the card in Magelight's mod list is up this session
+int uiRetries = 0          ; 0.9.1: tries left to set the page and card up after a load that missed them
 int saHandle = 0           ; SeverActions' duel (a companion duel, TTY_SA), 0 = To the Yield's own
 bool saStarted = false     ; SeverActions has freed the companion and started the fight
 float saStartedAt = 0.0
@@ -165,7 +169,40 @@ Function SetupUI()
         return
     endif
     uiFailed = false
+    hubAdded = false
     SetupPage()
+    ; 0.9.1: a load that missed Magelight (no page, or no card) tries again for a while, not only when a
+    ; duel next needs the page, so the card in the mod list turns up on its own.
+    uiRetries = 0
+    if NeedsUiRetry()
+        uiRetries = UiRetryCount
+        RegisterForSingleUpdate(UiRetrySeconds)
+    endif
+EndFunction
+
+bool Function NeedsUiRetry()
+    if uiFailed || !UseMagelight || UseMagelight.GetValue() <= 0 || !TTY_UI.Installed()
+        return false
+    endif
+    return uiView == 0 || (!hubAdded && Magelight.GetVersion() >= 11100)
+EndFunction
+
+; Empty state only (OnUpdate there). A duel in between stops the tries; UiReady covers the duel itself.
+Function RetryUi()
+    if uiRetries <= 0 || GetState() != "" || !NeedsUiRetry()
+        uiRetries = 0
+        return
+    endif
+    uiRetries -= 1
+    SetupPage()
+    if !NeedsUiRetry()
+        Debug.Trace("[TTY] Magelight page and card set up on a retry after the load")
+        uiRetries = 0
+    elseif uiRetries <= 0
+        Debug.Trace("[TTY] Magelight still not set up " + (UiRetryCount * UiRetrySeconds) as int             + " s after the load (page " + uiView + ", card " + hubAdded + "): message boxes until a duel tries again")
+    else
+        RegisterForSingleUpdate(UiRetrySeconds)
+    endif
 EndFunction
 
 Function SetupPage()
@@ -176,6 +213,7 @@ Function SetupPage()
         RegisterForModEvent("Magelight_ViewLoadFailed", "OnUiFailed")
         ; The hub: a card in Magelight's mod list (host 1.11.0+), answering on its own listener.
         if TTY_UI.AddHub(uiView, "ttyHubChoice")
+            hubAdded = true
             RegisterForModEvent("Magelight_JS_ttyHubChoice", "OnHubChoice")
             RegisterForModEvent("Magelight_LauncherOpen", "OnLauncherOpen")
         endif
@@ -1403,6 +1441,7 @@ EndFunction
 ; Outside a fight the only update is this watch. A loser is steadied one look after SimpleBleedoutKO lets
 ; them go (a heal or its timer), so they are on their feet first; they leave the list then, or when dead.
 Event OnUpdate()
+    RetryUi()
     WatchKnockedOut()
 EndEvent
 
