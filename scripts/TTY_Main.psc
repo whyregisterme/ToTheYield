@@ -1458,7 +1458,7 @@ Function OnSBKOKnockedOut(string asEventName, string asArg, float afNum, Form ak
     endif
     Actor a = akSender as Actor
     Debug.Trace("[TTY] SimpleBleedoutKO did not knock out " + a + ": " + asArg)
-    if !a || a.IsDead()
+    if !a || a.IsDead() || TTY_SBKO.Holds(a)       ; test8: held all the same (SBKO's own knock-out): leave them
         return
     endif
     if a.IsBleedingOut()

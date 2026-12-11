@@ -29,6 +29,14 @@ bool Function KnockOut(Actor akLoser, Actor akWinner, string asHow, bool abWentD
         why = "the loser is dead"
     elseif !abWentDown
         why = "the loser did not go down (" + asHow + ")"
+    elseif akLoser.GetActorValuePercentage("Health") > 0.25          ; still hurt = a quarter of their Health or less
+        ; test8: back on their feet in all but name (the yield card can take a while, and essential NPCs and regen
+        ; abilities refill Health): a knock-out now is SBKO's HIT knock-out of someone UPRIGHT, which froze Vyctorelle
+        ; standing (2026-12-11). They get up as in 0.9.0.
+        why = "the loser has recovered (" + ((akLoser.GetActorValuePercentage("Health") * 100.0) as int) + "% Health)"
+    elseif akLoser.GetActorValue("Paralysis") > 0.0
+        ; test8: a paralysis ending (Crush's 5 s pin) clears SBKO's own Paralysis at once ("CLEARED externally").
+        why = "the loser is paralysed (a spell such as Crush)"
     elseif !Enabled()
         why = "turned off in the hub's Settings (TTY_KnockOutLosers 0)"
     elseif !Present()
@@ -44,6 +52,12 @@ bool Function KnockOut(Actor akLoser, Actor akWinner, string asHow, bool abWentD
     endif
     bool taken = TTY_SBKOBridge.KnockOut(akLoser, akWinner)
     Debug.Trace("[TTY] SimpleBleedoutKO knock-out of " + akLoser.GetDisplayName() + " (" + asHow + ") accepted: " + taken)
+    if !taken && TTY_SBKOBridge.Holds(akLoser)
+        ; test8: SBKO's own bleedout rule took them first (they left the brawl faction a moment ago: Raddsgar,
+        ; 2026-12-11, "already knocked out by SBKO"). They are down and held all the same: count it.
+        taken = true
+        Debug.Trace("[TTY] SimpleBleedoutKO already holds " + akLoser.GetDisplayName() + " (its own knock-out): counted as knocked out")
+    endif
     if taken
         ; test3: watched until SimpleBleedoutKO lets them go, then steadied (TTY_Main.WatchKnockedOut).
         StorageUtil.FormListAdd(None, "TTY_KOWatch", akLoser, false)
