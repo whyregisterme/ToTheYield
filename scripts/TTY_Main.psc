@@ -162,6 +162,8 @@ Function SetupUI()
     RegisterForModEvent("SeverActions_DuelEnded", "OnSADuelEnded")
     ; test3: losers SimpleBleedoutKO holds, watched until it lets them go (TTY_SBKO, WatchKnockedOut).
     RegisterForModEvent("TTY_KOWatch", "OnKOWatch")
+    ; test6: SimpleBleedoutKO 2.3.0's KnockOut is only "accepted"; this event says whether it landed.
+    RegisterForModEvent("SBKO_KnockedOut", "OnSBKOKnockedOut")
     if StorageUtil.FormListCount(None, "TTY_KOWatch") > 0 && GetState() != "Fighting"
         RegisterForSingleUpdate(KOWatchSeconds)
     endif
@@ -1435,6 +1437,27 @@ EndFunction
 ; test3: a take-over was made (TTY_SBKO.KnockOut, from either kind of duel). Not during a fight: its own
 ; tick owns the update then, and FinishDuel starts the watch again.
 Function OnKOWatch(string asEventName, string asArg, float afArg, Form akSender)
+    if GetState() != "Fighting"
+        RegisterForSingleUpdate(KOWatchSeconds)
+    endif
+EndFunction
+
+; test6: SimpleBleedoutKO accepted a duel loser (TTY_SBKO.KnockOut) but the knock-out did not land (afNum 0:
+; she died, another mod took her, she unloaded...). To the Yield skipped her health restore for the knock-out,
+; so give it now; the KO watch then steadies her once she is up. asArg = "<kind>|<source>|<reason>"; the reason
+; is free text and is only logged. Only our own source; every other knock-out SBKO makes is ignored.
+Function OnSBKOKnockedOut(string asEventName, string asArg, float afNum, Form akSender)
+    if afNum >= 1.0 || StringUtil.Find(asArg, "|ToTheYield.duel") < 0
+        return
+    endif
+    Actor a = akSender as Actor
+    Debug.Trace("[TTY] SimpleBleedoutKO did not knock out " + a + ": " + asArg)
+    if !a || a.IsDead()
+        return
+    endif
+    if a.IsBleedingOut()
+        a.RestoreActorValue("Health", a.GetBaseActorValue("Health") * RecoverHealthFraction)
+    endif
     if GetState() != "Fighting"
         RegisterForSingleUpdate(KOWatchSeconds)
     endif

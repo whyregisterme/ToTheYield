@@ -3,17 +3,16 @@ Scriptname TTY_SBKO Hidden
  SimpleBleedoutKO type, so it loads with or without that mod; TTY_SBKOBridge holds the calls themselves.
 
  A loser who went down and is still on the ground when the duel ends (any ending but a death) is handed to
- SBKO_API.TakeOver with the source "ToTheYield.duel": SBKO knocks them out and holds them, and they wake on
- SBKO's own timer or a real heal. To the Yield then leaves them on the ground instead of standing them up.
- The player is never handed over (SBKO refuses the player). When SBKO declines, or is missing or too old,
- To the Yield ends the duel as it always has.
-
- 0.9.1-test1: SimpleBleedoutKO 2.2.2 accepts only its own choke sources, so this needs a SimpleBleedoutKO
- DLL that also accepts "ToTheYield.duel" (a local test build). The official one declines, and nothing changes.}
+ SBKO_API.KnockOut (SimpleBleedoutKO 2.3.0+, ApiVersion 2) as a hit knock-out, source "ToTheYield.duel": SBKO
+ knocks them out and holds them, and they wake on SBKO's own timer or a real heal. To the Yield then leaves them
+ on the ground instead of standing them up. The player is never handed over (SBKO refuses the player). When
+ SBKO declines at once, or is missing or older than 2.3.0, To the Yield ends the duel as it always has; when it
+ accepts but the knock-out then does not land, TTY_Main.OnSBKOKnockedOut gets them up.}
 
 bool Function Present() Global
-    ; GetPluginVersion is -1 when SimpleBleedoutKO.dll is not loaded.
-    return SKSE.GetPluginVersion("SimpleBleedoutKO") > 0 && Game.GetModByName("SimpleBleedoutKO_001.esp") != 255
+    ; GetPluginVersion is -1 when SimpleBleedoutKO.dll is not loaded. SimpleBleedoutKO_001.esp is a light plugin,
+    ; which Game.GetModByName does not see: look for one of its records (0x803, a faction) instead, as its guide says.
+    return SKSE.GetPluginVersion("SimpleBleedoutKO") > 0 && Game.GetFormFromFile(0x803, "SimpleBleedoutKO_001.esp") != None
 EndFunction
 
 ; True = SimpleBleedoutKO holds akLoser knocked out from now on: do not stand them up.
@@ -32,8 +31,8 @@ bool Function KnockOut(Actor akLoser, Actor akWinner, string asHow, bool abWentD
         why = "the loser did not go down (" + asHow + ")"
     elseif !Present()
         why = "SimpleBleedoutKO is not loaded"
-    elseif TTY_SBKOBridge.ApiVersion() < 1
-        why = "SimpleBleedoutKO has no SBKO_API"
+    elseif TTY_SBKOBridge.ApiVersion() < 2
+        why = "SimpleBleedoutKO is older than 2.3.0 (no SBKO_API.KnockOut)"
     endif
     if why != ""
         if akLoser
@@ -41,8 +40,8 @@ bool Function KnockOut(Actor akLoser, Actor akWinner, string asHow, bool abWentD
         endif
         return false
     endif
-    bool taken = TTY_SBKOBridge.TakeOver(akLoser, akWinner)
-    Debug.Trace("[TTY] SimpleBleedoutKO take-over of " + akLoser.GetDisplayName() + " (" + asHow + "): " + taken)
+    bool taken = TTY_SBKOBridge.KnockOut(akLoser, akWinner)
+    Debug.Trace("[TTY] SimpleBleedoutKO knock-out of " + akLoser.GetDisplayName() + " (" + asHow + ") accepted: " + taken)
     if taken
         ; test3: watched until SimpleBleedoutKO lets them go, then steadied (TTY_Main.WatchKnockedOut).
         StorageUtil.FormListAdd(None, "TTY_KOWatch", akLoser, false)
