@@ -15,8 +15,10 @@
                 opens the second card, and "death" is sent only from there; Back returns to the first.
     TTY_Main    calls window.ttyHub(json)      {rec: <as ttyRecord>, people:[{id, name, you, f, d}]}  (0.9.0:
                 Magelight's mod list opened it) and hears window.ttyHubChoice("close" | "check|idA|idB" |
-                "arrange|idA|idB"). "check" leaves the page up: the answer comes back as
-                window.ttyArrangeReason(json) {a, b, why}, why "" when the pair can duel.
+                "arrange|idA|idB" | "ko|1" | "ko|0"). "check" leaves the page up: the answer comes back as
+                window.ttyArrangeReason(json) {a, b, why}, why "" when the pair can duel. 0.9.1: the json also
+                carries ko (1|0, the Settings tab's "Losers stay down" switch) and sbko (1|0, SimpleBleedoutKO
+                2.3.0+ loaded); "ko|<1|0>" flips the switch and leaves the page up.
   ttyOffer's json may also carry rec: the player's record against that opponent, or "".
   Each script registered its own listener, so an answer only reaches the one that asked.
   Same look as Hours Well Spent's page. Fonts are the ones Windows ships, as SeverActions does, so
@@ -100,6 +102,13 @@
   .why { margin: 0; min-height: 22px; font-family: var(--sans); font-size: 14px; color: var(--ink-soft); }
   .why.ok { color: var(--accent); }
   .why.no { color: #e3a08f; }
+  .setting { display: flex; align-items: center; gap: 18px; }
+  .setting .what { flex: 1 1 auto; display: flex; flex-direction: column; gap: 6px; }
+  .setting .what b { font-family: var(--serif); font-size: 19px; font-weight: 400; color: var(--ink-strong); }
+  .switch { width: 96px; flex: 0 0 auto; }
+  .switch.on { border-color: var(--accent); color: var(--accent); }
+  .switch:disabled { opacity: 0.45; cursor: default; }
+  .switch:disabled:hover { border-color: var(--edge-strong); }
   button:disabled { opacity: 0.45; cursor: default; }
   button.primary:disabled:hover { background: var(--accent); }
   .picker { display: none; position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: var(--card); border-radius: 4px; padding: 30px 36px; box-sizing: border-box; flex-direction: column; gap: 14px; }
@@ -197,6 +206,7 @@
   <div class="tabs" role="tablist">
     <button type="button" class="tab on" id="tabRec" data-tab="rec" role="tab">Record</button>
     <button type="button" class="tab" id="tabArr" data-tab="arr" role="tab">Arrange a duel</button>
+    <button type="button" class="tab" id="tabSet" data-tab="set" role="tab">Settings</button>
   </div>
   <div class="panel on" id="panelRec">
     <div class="totals">
@@ -215,6 +225,15 @@
     <p class="why" id="arrWhy" aria-live="polite"></p>
     <p class="note">Weapons and magic, until one of them yields or goes down. You are arranging it: nobody is asked.</p>
     <button type="button" class="primary" id="arrBegin" data-ml-sound="ok" disabled>Begin the duel</button>
+  </div>
+  <div class="panel" id="panelSet">
+    <div class="setting">
+      <div class="what">
+        <b>Losers stay down</b>
+        <p class="note" id="koNote">A loser still on the ground when the duel ends is knocked out cold by SimpleBleedoutKO, and wakes on a heal or hours later. Off: they are helped back to their feet.</p>
+      </div>
+      <button type="button" class="switch" id="koSwitch" aria-pressed="true" data-ml-sound="ok">On</button>
+    </div>
   </div>
   <div class="buttons">
     <button type="button" class="quiet" id="hubClose" data-choice="close" data-ml-sound="cancel">Close</button>
@@ -365,11 +384,27 @@
   }
 
   function tab(which) {
-    var rec = which !== 'arr';
-    document.getElementById('tabRec').classList.toggle('on', rec);
-    document.getElementById('tabArr').classList.toggle('on', !rec);
-    document.getElementById('panelRec').classList.toggle('on', rec);
-    document.getElementById('panelArr').classList.toggle('on', !rec);
+    if (which !== 'arr' && which !== 'set') { which = 'rec'; }
+    var ids = { rec: ['tabRec', 'panelRec'], arr: ['tabArr', 'panelArr'], set: ['tabSet', 'panelSet'] };
+    for (var k in ids) {
+      document.getElementById(ids[k][0]).classList.toggle('on', k === which);
+      document.getElementById(ids[k][1]).classList.toggle('on', k === which);
+    }
+  }
+
+  // The "Losers stay down" switch (Settings tab). sbko false: SimpleBleedoutKO 2.3.0+ is not loaded, so it is greyed out.
+  var koOn = true;
+  var koAvail = false;
+  function drawKo() {
+    var b = document.getElementById('koSwitch');
+    b.textContent = koOn ? 'On' : 'Off';
+    b.classList.toggle('on', koOn);
+    b.setAttribute('aria-pressed', koOn ? 'true' : 'false');
+    b.disabled = !koAvail;
+    var note = document.getElementById('koNote');
+    if (!note.getAttribute('data-text')) { note.setAttribute('data-text', note.textContent); }
+    note.textContent = koAvail ? note.getAttribute('data-text')
+      : 'Needs SimpleBleedoutKO 2.3.0 or later. Without it, losers are always helped back to their feet.';
   }
 
   function drawPick(slot) {
@@ -413,6 +448,9 @@
     picks.a = people.length && people[0].you ? people[0].id : '';
     picks.b = '';
     closePicker();
+    koOn = d.ko !== 0 && d.ko !== '0';
+    koAvail = d.sbko === 1 || d.sbko === '1';
+    drawKo();
     tab('rec');
     checkPair();
     show('hub', 'tabRec');
@@ -504,6 +542,13 @@
 
   document.getElementById('tabRec').addEventListener('click', function () { tab('rec'); });
   document.getElementById('tabArr').addEventListener('click', function () { tab('arr'); });
+  document.getElementById('tabSet').addEventListener('click', function () { tab('set'); });
+  document.getElementById('koSwitch').addEventListener('click', function () {
+    if (!koAvail) { return; }
+    koOn = !koOn;
+    drawKo();
+    if (typeof window.ttyHubChoice === 'function') { window.ttyHubChoice('ko|' + (koOn ? '1' : '0')); }
+  });
   document.getElementById('pickA').addEventListener('click', function () { openPicker('a'); });
   document.getElementById('pickB').addEventListener('click', function () { openPicker('b'); });
   document.getElementById('pickerCancel').addEventListener('click', function () {

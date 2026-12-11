@@ -29,6 +29,8 @@ bool Function KnockOut(Actor akLoser, Actor akWinner, string asHow, bool abWentD
         why = "the loser is dead"
     elseif !abWentDown
         why = "the loser did not go down (" + asHow + ")"
+    elseif !Enabled()
+        why = "turned off in the hub's Settings (TTY_KnockOutLosers 0)"
     elseif !Present()
         why = "SimpleBleedoutKO is not loaded"
     elseif TTY_SBKOBridge.ApiVersion() < 2
@@ -51,6 +53,26 @@ bool Function KnockOut(Actor akLoser, Actor akWinner, string asHow, bool abWentD
         endif
     endif
     return taken
+EndFunction
+
+; test7: the hub's "Losers stay down" switch, global TTY_KnockOutLosers (ToTheYield.esp 0x814, default 1; console:
+; set TTY_KnockOutLosers to 0). Off: every duel ends as in 0.9.0, the loser helped up.
+bool Function Enabled() Global
+    GlobalVariable g = Game.GetFormFromFile(0x814, "ToTheYield.esp") as GlobalVariable
+    return !g || g.GetValue() > 0
+EndFunction
+
+Function SetEnabled(bool abOn) Global
+    GlobalVariable g = Game.GetFormFromFile(0x814, "ToTheYield.esp") as GlobalVariable
+    if g
+        g.SetValue(abOn as int)
+    endif
+    Debug.Trace("[TTY] SimpleBleedoutKO knock-outs for duel losers: " + abOn)
+EndFunction
+
+; Whether the switch can do anything: SimpleBleedoutKO 2.3.0+ is loaded (the hub greys it out otherwise).
+bool Function Available() Global
+    return Present() && TTY_SBKOBridge.ApiVersion() >= 2
 EndFunction
 
 ; Whether SimpleBleedoutKO still holds akNpc. False when SimpleBleedoutKO is gone.

@@ -487,7 +487,8 @@ Function OpenHub()
         uiShowing = true
         recordShowing = true
         hubShowing = true
-        string json = "{\"rec\":" + TTY_Records.PlayerJson() + ",\"people\":" + PeopleJson() + "}"
+        ; test7: ko = the "Losers stay down" switch, sbko = whether SimpleBleedoutKO 2.3.0+ is there to do it.
+        string json = "{\"rec\":" + TTY_Records.PlayerJson() + ",\"people\":" + PeopleJson() + ",\"ko\":" + (TTY_SBKO.Enabled() as int) + ",\"sbko\":" + (TTY_SBKO.Available() as int) + "}"
         if TTY_UI.Open(uiView, "ttyHub", json)
             return
         endif
@@ -525,8 +526,9 @@ string Function PeopleJson()
     return s + "]"
 EndFunction
 
-; The hub's answers: "close", "check|<idA>|<idB>" (the page stays up and hears ttyArrangeReason), or
-; "arrange|<idA>|<idB>" (the page closes and the duel begins).
+; The hub's answers: "close", "check|<idA>|<idB>" (the page stays up and hears ttyArrangeReason),
+; "arrange|<idA>|<idB>" (the page closes and the duel begins), or "ko|1" / "ko|0" (test7: the Settings tab's
+; "Losers stay down" switch; the page stays up).
 Function OnHubChoice(string asEventName, string asPayload, float afView, Form akSender)
     if uiView == 0 || afView as int != uiView || !hubShowing
         return
@@ -535,6 +537,10 @@ Function OnHubChoice(string asEventName, string asPayload, float afView, Form ak
     string what = ""
     if parts && parts.Length > 0
         what = parts[0]
+    endif
+    if what == "ko" && parts.Length == 2
+        TTY_SBKO.SetEnabled(parts[1] == "1")
+        return
     endif
     if what == "check" && parts.Length == 3
         string why = ArrangeReason(parts[1], parts[2])
