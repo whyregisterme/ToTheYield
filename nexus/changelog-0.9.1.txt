@@ -1,0 +1,8 @@
+0.9.1
+- New: losers stay down, with SimpleBleedoutKO 2.3.0 or newer (optional). A beaten NPC still on the ground and badly hurt (a quarter of their health or less) when a duel ends is knocked out cold instead of helped up, in your duels and NPC duels alike, and wakes on a heal or on SimpleBleedoutKO's own timer. You're never knocked out. Without SimpleBleedoutKO, or with an older version, duels end as before.
+- New: a Settings tab on the To the Yield card, with a "Losers stay down" switch (on by default; greyed out without SimpleBleedoutKO 2.3.0). Console: set TTY_KnockOutLosers to 0.
+- New: telling an NPC to duel, spar with or give a demonstration bout against someone present now starts an NPC duel, instead of a real fight.
+- Fix: a loser who gets back up is steadied, so they no longer stand frozen in the pose they fell in.
+- Fix: after a load that missed Magelight, the page and the card in Magelight's mod list are set up again for about 30 seconds, so the card turns up on its own instead of only after the next duel.
+- Fix: Arrange a duel now finds NPCs placed by the console or spawned by other mods ("pick both combatants" before).
+- Update by replacing 0.9.0. Safe mid-playthrough.

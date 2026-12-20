@@ -1,0 +1,7 @@
+0.9.0
+- New: a To the Yield card in Magelight's mod list (Magelight UI 1.11.0 or newer; press PageUp with no page open). Record shows your duel record. Arrange a duel lets you pick Combatant A and Combatant B from the people near you, you among them, and start the duel at once: you're arranging it, so nobody is asked. The page says why a pair can't fight when they can't. Without Magelight 1.11.0 there's no card; the Duel Record power still works.
+- Fix: a duelist's own summons (atronachs, familiars, raised dead) no longer call the duel off when they join in, for your duels and NPC duels alike. When the fight stops, their summons stop too. Anyone else's summon still counts as an outsider.
+- Fix: an NPC who answers a challenge by daring the challenger back now accepts it, instead of the dare being dropped.
+- Fix: if the two NPCs of a waiting challenge come to blows before answering, the fight is stopped and taken as the challenge accepted, so you're asked as usual instead of it running on as a real fight.
+- Fix: an NPC could be left a ghost (unhittable) after being a bystander in one duel and a duelist in the next. Anyone left that way is made solid when a duel starts or ends, or on loading a save.
+- Update by replacing 0.8.1. Safe mid-playthrough.

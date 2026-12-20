@@ -34,8 +34,11 @@ bool Function KnockOut(Actor akLoser, Actor akWinner, string asHow, bool abWentD
         ; abilities refill Health): a knock-out now is SBKO's HIT knock-out of someone UPRIGHT, which froze Vyctorelle
         ; standing (2026-12-11). They get up as in 0.9.0.
         why = "the loser has recovered (" + ((akLoser.GetActorValuePercentage("Health") * 100.0) as int) + "% Health)"
-    elseif akLoser.GetActorValue("Paralysis") > 0.0
+    elseif akLoser.GetActorValue("Paralysis") > 0.0 && PO3_SKSEFunctions.HasMagicEffectWithArchetype(akLoser, "Paralysis")
         ; test8: a paralysis ending (Crush's 5 s pin) clears SBKO's own Paralysis at once ("CLEARED externally").
+        ; 0.9.1: only while a paralysis EFFECT is on them. The value alone can be left over: an NPC who died in the
+        ; middle of a knock-out and was resurrected kept Paralysis 1 with nothing on them (Onmund, 2026-12-19), and
+        ; every later hand-over of theirs was skipped.
         why = "the loser is paralysed (a spell such as Crush)"
     elseif !Enabled()
         why = "turned off in the hub's Settings (TTY_KnockOutLosers 0)"

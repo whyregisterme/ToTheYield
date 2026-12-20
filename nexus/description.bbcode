@@ -1,0 +1,87 @@
+[size=5][b]To the Yield[/b][/size]
+
+A SkyrimNet add-on for formal duels: weapons and magic, fought until one side yields or goes down. Nobody dies unless someone chooses a fight to the death, and nobody dies without your say.
+
+Talk an NPC into a duel, or let one challenge you. NPCs can also challenge each other while you watch. Each side fights with whatever they're carrying. When it ends, SkyrimNet hears how it went, so the duelists (and anyone watching) remember who won.
+
+[line]
+[size=4][b]Requirements[/b][/size]
+[list]
+[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/198346]SkyrimNet[/url] 0.28.0 (beta 28) or newer
+[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/13048]PapyrusUtil SE[/url] (SkyrimNet already needs it)
+[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/22854]powerofthree's Papyrus Extender[/url]
+[*]Optional: [url=https://www.nexusmods.com/skyrimspecialedition/mods/36869]Spell Perk Item Distributor[/url] (SPID), for bystander protection. Without it everything else works; bystanders just aren't shielded from stray blows.
+[*]Optional: [url=https://www.nexusmods.com/skyrimspecialedition/mods/193303]Magelight UI[/url] 1.3.0 or newer (SeverActions installs it too). With it, the choices appear on a page that names who is involved; without it, as message boxes.
+[*]Optional: [b]SeverActions 4.6.0 or newer[/b], for its Duel API. With it you can duel your own companions, and NPCs of the same side (two of your followers, two guards of one hold) can duel each other. Without it those are refused, and everything else works the same.
+[*]Optional: [b]SimpleBleedoutKO 2.3.0 or newer[/b], so that losers stay down. Without it, or with an older version, every loser is helped back to their feet.
+[/list]
+No DLL. The plugin is ESL-flagged with header version 1.70, so it loads on SE 1.5.97 as well as AE. Tested on 1.6.1170.
+
+[size=4][b]Install[/b][/size]
+Install with your mod manager (Vortex or MO2) and enable [b]ToTheYield.esp[/b]. Updating: replace the old version rather than installing alongside it.
+
+[line]
+[size=4][b]Your duels[/b][/size]
+[list]
+[*][b]Starting a duel.[/b] Ask an NPC to duel, or an NPC may challenge you. You're asked to confirm: [b]Fight[/b], [b]Refuse[/b] (the NPC hears you turned them down), or [b]Refuse silently[/b] (Escape does the same on the page).
+[*][b]No confirmation, no duel.[/b] The confirmation is the only sign a duel has really started and that you're both protected. If an NPC agrees but nothing asks you, don't attack them; ask again.
+[*][b]Yielding.[/b] Sheathe your weapon for about 4 seconds. The NPC can also concede on their own.
+[*][b]Going down.[/b] Your opponent kneels when beaten. You drop at zero health and they stop attacking. Afterwards, whoever went down gets back up with some health.
+[*][b]Losers stay down[/b] (with SimpleBleedoutKO 2.3.0 or newer). A beaten NPC still on the ground and badly hurt (a quarter of their health or less) when the duel ends is knocked out cold instead of helped up, in your duels and NPC duels alike. They wake when someone heals them, or hours later. You're never knocked out. Turn it off on the card's [b]Settings[/b] tab (Magelight UI 1.11.0 or newer) or with [i]set TTY_KnockOutLosers to 0[/i].
+[*][b]A duel also ends[/b] if you walk away, never draw your weapon, someone outside the duel attacks either of you, or 3 minutes pass. Your followers are kept out of it.
+[*]You can't duel while either of you is in combat or on horseback, against someone hostile to you, or with a child. Your opponent has to be close by.
+[/list]
+
+[size=3][b]When your opponent yields, you answer[/b][/size]
+The fight waits while you choose (Escape on the page accepts):
+[list]
+[*][b]I accept your yield[/b] ends the duel.
+[*][b]Keep fighting, we're not done yet[/b]: they get back up and the duel goes on. They hear that you refused. A spoken yield in the next 15 seconds is ignored; going down again always counts.
+[*][b]No. Until one of us is dead[/b], after a second confirmation, drops the protection on [b]both[/b] of you: either of you can die. Not offered for anyone a quest keeps alive, or for a companion. Kneeling no longer counts as a yield then; a yield said out loud can still be accepted.
+[/list]
+[b]Killing them is murder.[/b] Expect the hold's bounty, unless you sanction duels to the death (see Console). That covers vanilla bounties only: with SeverActions, a guard who witnesses the killing can still charge you with murder, and you'll have to talk your way out of it.
+
+[line]
+[size=4][b]NPC against NPC[/b][/size]
+[list]
+[*][b]Challenges.[/b] An NPC may challenge someone nearby. The challenged NPC accepts or declines in their own words. An unanswered challenge lapses after a minute.
+[*][b]You decide.[/b] When a challenge is accepted, you're asked first: [b]Allow[/b], [b]Stop it[/b] (the two hear that you stopped it) or [b]Stop it silently[/b].
+[*][b]The fight.[/b] Same rules as yours. It ends in a draw after 3 minutes, and is called off if the two drift far apart, never really fight, or someone else joins in.
+[*][b]A yield said out loud is an offer[/b], and the other duelist answers it in their own words. The fight waits; no answer in 30 seconds and the yield stands.
+[list]
+[*][b]Accept[/b] ends the duel.
+[*][b]Refuse[/b] makes them get up and fight on. Going down still ends it, so pride can't loop forever.
+[*][b]To the death[/b] asks you first: [b]Allow[/b] takes away both fighters' protection, [b]Stop it[/b] has you step in and the yield stands, [b]Stop it silently[/b] lets it stand without mentioning you. Only offered when neither is someone a quest keeps alive, and never in a same-side duel staged by SeverActions. If the winner doesn't finish a kneeling opponent within 10 seconds, they've spared them and won.
+[/list]
+[*][b]Same side.[/b] Two members of the same group won't fight each other on their own. With SeverActions its Duel API stages the fight, and your followers can issue challenges too.
+[*][b]One duel at a time.[/b] While any duel is on, yours or theirs, no other can start.
+[/list]
+
+[size=4][b]Duel records[/b][/size]
+[list]
+[*][b]Everyone's record is kept[/b], in your duels and NPC duels: wins, losses and draws, and head to head. Walking away forfeits (a loss); running out of time is a draw. Interrupted or called-off duels don't count.
+[*][b]Turning a challenge down aloud[/b] is remembered by the challenger. Refusing silently never is.
+[*][b]NPCs know only their own record[/b]: overall, and against whoever they're talking to.
+[*][b]Duel Record[/b], a lesser power you're given, shows your record and a row for each opponent. When someone you've fought before challenges you again, their offer shows your record against them.
+[/list]
+
+[size=4][b]Bystanders (needs SPID)[/b][/size]
+While any duel is fought, NPCs within about 8 m of you who aren't in it turn ghost: blows pass through them, so a wild swing in a crowded hall doesn't hurt the Jarl or count as an assault. They turn solid again when the duel ends.
+
+[line]
+[size=4][b]Console[/b][/size]
+[list]
+[*][b]set TTY_UseMagelight to 0[/b]: always the message boxes, even with Magelight installed. Set it back to 1 and load a save to bring the page back.
+[*][b]set TTY_UseBrawlFaction to 0[/b]: keeps you and your opponent out of the vanilla brawl faction (default 1). Without it, your opponent's friends join in on their side.
+[*][b]set TTY_SanctionedDeath to 1[/b]: sanctioned duels to the death. Your opponent leaves their crime faction for the duel, so no hold counts the killing. Default 0 (it's murder). SeverActions guards can still charge you.
+[*]A stuck duel: [b]stopquest TTY_Quest[/b], then [b]startquest TTY_Quest[/b]. Still unkillable afterwards: [b]setessential 7 0[/b].
+[*]A stuck NPC duel: [b]stopquest TTY_NpcDuelQuest[/b], then [b]startquest TTY_NpcDuelQuest[/b].
+[*]Bystanders still ghosts after a duel: [b]set TTY_BystanderGuard to 0[/b].
+[/list]
+
+[line]
+[size=4][b]Credits[/b][/size]
+By whyregister. SkyrimNet by the SkyrimNet team. PapyrusUtil by exiledviking; Papyrus Extender by powerofthree. Magelight UI by Severause (MIT).
+Written with the help of Claude Code (AI).
+
+MIT licensed. Source on [url=https://github.com/whyregisterme/ToTheYield]GitHub[/url].

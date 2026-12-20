@@ -97,10 +97,10 @@ float Property WalkAwayDistance = 3000.0 AutoReadOnly
 float Property RecoverHealthFraction = 0.3 AutoReadOnly  ; of base health, for whoever went down
 int Property CooldownSeconds = 120 AutoReadOnly          ; before BeginDuel is offered again
 float Property RekickSeconds = 1.0 AutoReadOnly          ; between StartCombat retries
-float Property EngageGraceSeconds = 4.0 AutoReadOnly
-float Property UiRetrySeconds = 5.0 AutoReadOnly        ; between tries to set up the page after a load
-int Property UiRetryCount = 6 AutoReadOnly              ; tries, so about 30 s after the load
-float Property KOWatchSeconds = 5.0 AutoReadOnly        ; how often a loser SimpleBleedoutKO holds is looked at     ; opponent out of the fight this long = called off
+float Property EngageGraceSeconds = 4.0 AutoReadOnly     ; opponent out of the fight this long = called off
+float Property UiRetrySeconds = 5.0 AutoReadOnly         ; between tries to set up the page after a load
+int Property UiRetryCount = 6 AutoReadOnly               ; tries, so about 30 s after the load
+float Property KOWatchSeconds = 5.0 AutoReadOnly         ; how often a loser SimpleBleedoutKO holds is looked at
 float Property SAStartSeconds = 15.0 AutoReadOnly        ; SeverActions' companion duel must start within this
 float Property HubRadius = 2000.0 AutoReadOnly           ; "Arrange a duel" lists people this near, about 28 m
 float Property YieldAgainSeconds = 15.0 AutoReadOnly     ; after a refused yield, before a spoken one counts again
@@ -201,7 +201,7 @@ Function RetryUi()
         Debug.Trace("[TTY] Magelight page and card set up on a retry after the load")
         uiRetries = 0
     elseif uiRetries <= 0
-        Debug.Trace("[TTY] Magelight still not set up " + (UiRetryCount * UiRetrySeconds) as int             + " s after the load (page " + uiView + ", card " + hubAdded + "): message boxes until a duel tries again")
+        Debug.Trace("[TTY] Magelight still not set up " + (UiRetryCount * UiRetrySeconds) as int + " s after the load (page " + uiView + ", card " + hubAdded + "): message boxes until a duel tries again")
     else
         RegisterForSingleUpdate(UiRetrySeconds)
     endif

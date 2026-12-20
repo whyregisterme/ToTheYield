@@ -1,0 +1,5 @@
+0.8.1
+- Fix: on some load orders every card fell back to message boxes even with Magelight UI installed ("Magelight has no prompt view" in the Papyrus log). Another mod's "Prompt" changed the case of the page's name, and Magelight matches names exactly. The page has a name of its own now.
+- If Magelight wasn't ready when the game loaded, the page is set up again at the next card instead of waiting for the next load. The same goes for setting TTY_UseMagelight back to 1.
+- When the page can't be used, the Papyrus log says why (Magelight too old or not ready, page not found, or another mod holding the screen).
+- Update by replacing 0.8.0. Safe mid-playthrough.

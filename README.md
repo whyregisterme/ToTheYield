@@ -1,7 +1,7 @@
 # To the Yield
 
 A SkyrimNet add-on for formal duels: weapons and magic, fought until one side yields or goes down.
-Nobody dies.
+Nobody dies unless someone chooses a fight to the death, and nobody dies without your say.
 
 Talk an NPC into a duel, or let one challenge you. NPCs can also challenge each other while you
 watch. Each side fights with whatever they're carrying. When it ends, SkyrimNet hears how it went, so
@@ -20,6 +20,8 @@ the duelists (and anyone watching) remember who won.
 - Optional: **SeverActions 4.6.0 or newer**, for its Duel API. With it you can duel your own
   companions, and NPCs of the same side (two of your followers, two guards of one hold) can duel each
   other. Without it those are refused, and everything else works the same.
+- Optional: **SimpleBleedoutKO 2.3.0 or newer**, so that losers stay down (see *Going down*). Without
+  it, or with an older version, every loser is helped back to their feet.
 
 ## Install
 
@@ -43,8 +45,13 @@ version 1.70, so it loads on SE 1.5.97 as well as AE, without needing BEES.
   you're both protected. If an NPC agrees but nothing asks you, the duel didn't start: don't attack
   them, ask again.
 - **Yielding.** Sheathe your weapon for about 4 seconds. The NPC can also concede on their own.
-- **Nobody dies.** Your opponent kneels when beaten. You drop at zero health and they stop attacking.
+- **Going down.** Your opponent kneels when beaten. You drop at zero health and they stop attacking.
   Afterwards, whoever went down gets back up with some health.
+- **Losers stay down** (with SimpleBleedoutKO 2.3.0 or newer). A beaten NPC still on the ground and
+  badly hurt (a quarter of their health or less) when the duel ends is knocked out cold instead of
+  helped up, in your duels and NPC duels alike. They wake when someone heals them, or on
+  SimpleBleedoutKO's own timer, hours later. You're never knocked out. Turn it off on the card's
+  **Settings** tab (or `set TTY_KnockOutLosers to 0` in the console).
 - **When your opponent yields, you answer** (the fight waits; Escape on the page accepts):
   - **I accept your yield** ends the duel, as before.
   - **Keep fighting, we're not done yet**: they get back up and the duel goes on. They hear that you
@@ -108,7 +115,7 @@ version 1.70, so it loads on SE 1.5.97 as well as AE, without needing BEES.
 ### The card (Magelight UI 1.11.0 or newer)
 
 Press Magelight's key (PageUp unless you changed it) with no page open, and pick **To the Yield** from
-the list of mod pages. Two tabs:
+the list of mod pages. Three tabs:
 
 - **Record**: your duel record, as the Duel Record power shows it.
 - **Arrange a duel**: pick **Combatant A** and **Combatant B** from the people near you (about 28 m),
@@ -116,6 +123,8 @@ the list of mod pages. Two tabs:
   confirmation. Under the picks the page says whether that pair can fight, and why not when they
   can't (a duel already on, a child, too far apart, a follower without SeverActions...). SkyrimNet
   hears that you set the duel up.
+- **Settings**: **Losers stay down**, on by default (see *Going down*). Greyed out without
+  SimpleBleedoutKO 2.3.0 or newer.
 
 Without Magelight 1.11.0 there's no card; the Duel Record power still works.
 
@@ -137,6 +146,8 @@ next duel starts or ends, or on loading a save.
   faction for the duel, so no hold counts the killing. Default 0 (it's murder). This covers vanilla
   bounties only: with SeverActions, a guard who witnesses the killing can still charge you with
   murder, and you'll have to talk your way out of it.
+- `set TTY_KnockOutLosers to 0`: losers are always helped up, never knocked out (the card's Settings
+  tab does the same). Default 1.
 - If a duel ever gets stuck: `stopquest TTY_Quest`, then `startquest TTY_Quest`. If you're
   still unkillable afterwards: `setessential 7 0`.
 - A stuck NPC duel: `stopquest TTY_NpcDuelQuest`, then `startquest TTY_NpcDuelQuest`.

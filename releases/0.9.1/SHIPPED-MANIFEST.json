@@ -1,0 +1,238 @@
+{
+ "version": "0.9.1",
+ "status": "candidate (built 2026-12-19; becomes 'shipped' on the author's go)",
+ "zip": "ToTheYield-0.9.1.zip",
+ "zip_sha256": "540ba7e6da8622c51353b13ffdb1ba80ca53ed8ca65bffe859f0c22988717856",
+ "files": [
+  {
+   "path": "Magelight/ToTheYield/icon.png",
+   "sha256": "87fe525e3c0e8f22ba737868224d4641a46cc28fa8a3b34dc77bfe1a62d9b0a4",
+   "size": 10898
+  },
+  {
+   "path": "Magelight/ToTheYield/manifest.json",
+   "sha256": "e2f649d6e5c5fb388fe69a6693404e208a97b5bf53e028604b4bb582b26e7a36",
+   "size": 337
+  },
+  {
+   "path": "Magelight/ToTheYield/views/tty_page/index.html",
+   "sha256": "5f6b8b8713e5b4b4102899ee11cf04d8fa78d670d5551a20f8dcc60def9cc382",
+   "size": 30658
+  },
+  {
+   "path": "SKSE/Plugins/SkyrimNet/external/whyregister.to-the-yield/actions/AcceptDuel.yaml",
+   "sha256": "2b98003469f40ba124938123e29967416412ae33c83aee0e27c51a063d353d1b",
+   "size": 978
+  },
+  {
+   "path": "SKSE/Plugins/SkyrimNet/external/whyregister.to-the-yield/actions/AcceptNpcYield.yaml",
+   "sha256": "1a3c69f24a3ff2add85b0bbfa5e442cef1f0731f6111e08aff4e8b4bd1dd4367",
+   "size": 829
+  },
+  {
+   "path": "SKSE/Plugins/SkyrimNet/external/whyregister.to-the-yield/actions/BeginDuel.yaml",
+   "sha256": "36acdbbda2e4f3c50b2745bdb0b26a081a85b629b2f5d18c678fbd5ae1092dc0",
+   "size": 2901
+  },
+  {
+   "path": "SKSE/Plugins/SkyrimNet/external/whyregister.to-the-yield/actions/ChallengeDuel.yaml",
+   "sha256": "b4cbbb4a5907684b15f9430c219f3ba89376db433bc449ce2b9c40a26636a451",
+   "size": 3267
+  },
+  {
+   "path": "SKSE/Plugins/SkyrimNet/external/whyregister.to-the-yield/actions/DeathNpcDuel.yaml",
+   "sha256": "0e3eb2dd3f2913b715dd6220de0a71c17be17d8f1a9e33900f4cc517ecd36b79",
+   "size": 1156
+  },
+  {
+   "path": "SKSE/Plugins/SkyrimNet/external/whyregister.to-the-yield/actions/DeclineDuel.yaml",
+   "sha256": "b0684c7d797aca9a647670c371adc1bdb7bdf46f0c3e0a830694005a88446e2e",
+   "size": 624
+  },
+  {
+   "path": "SKSE/Plugins/SkyrimNet/external/whyregister.to-the-yield/actions/RefuseNpcYield.yaml",
+   "sha256": "5f6b46501118d9053aca715e2e6e644d311978aa979f78bf83a4e06d559430d9",
+   "size": 897
+  },
+  {
+   "path": "SKSE/Plugins/SkyrimNet/external/whyregister.to-the-yield/actions/YieldDuel.yaml",
+   "sha256": "a7a69620bbd50fc1acb9db1f82ffd921b315e9b0147063772ebb3c06e8181288",
+   "size": 862
+  },
+  {
+   "path": "SKSE/Plugins/SkyrimNet/external/whyregister.to-the-yield/actions/YieldNpcDuel.yaml",
+   "sha256": "133c343b62133121e4dc9eda803719ec699c665de335116a2996bb936e428bab",
+   "size": 943
+  },
+  {
+   "path": "SKSE/Plugins/SkyrimNet/external/whyregister.to-the-yield/manifest.json",
+   "sha256": "d2a6743500d8eed12ea34a03af383b3d637571920e1e2e30f6fa2fd871861f8e",
+   "size": 871
+  },
+  {
+   "path": "SKSE/Plugins/SkyrimNet/external/whyregister.to-the-yield/prompts/submodules/user_final_instructions/0680_whyregister_duel_status.prompt",
+   "sha256": "5852fba723dc76617a29faff6c38d9ecfdf2e78b3ce0833134e9df56077b740c",
+   "size": 4233
+  },
+  {
+   "path": "SKSE/Plugins/SkyrimNet/external/whyregister.to-the-yield/prompts/submodules/user_final_instructions/0681_whyregister_duel_record.prompt",
+   "sha256": "ad40483ccdbcec9297bee6d55e2306d850a7366aeb54e6fde07f14e6b3e41c11",
+   "size": 1801
+  },
+  {
+   "path": "Scripts/TTY_BystanderGhostEffect.pex",
+   "sha256": "0f395683b9a91edbf37fe91a67f79c9be2f5e78ec712049412d82c83fd5d4be6",
+   "size": 2781
+  },
+  {
+   "path": "Scripts/TTY_Main.pex",
+   "sha256": "330e865042fb7a77eb028f132be81436c0b33fed10f1a6735aae5d5e3405315d",
+   "size": 48808
+  },
+  {
+   "path": "Scripts/TTY_NpcDuel.pex",
+   "sha256": "44a16e90f7108cb26d174a8e1e71c481829f0197107e787b6e7967ea57563296",
+   "size": 40501
+  },
+  {
+   "path": "Scripts/TTY_NpcDuelistAlias.pex",
+   "sha256": "cb3490d06dae3acedab1d0c51812d483ad3659722a4e68689a985298c31bf90f",
+   "size": 1369
+  },
+  {
+   "path": "Scripts/TTY_NpcPlayerAlias.pex",
+   "sha256": "d0b172415c50b231623ad9956a11d70a26775c8020a677b7c117c8ed5bc46c21",
+   "size": 743
+  },
+  {
+   "path": "Scripts/TTY_OpponentAlias.pex",
+   "sha256": "a1e886eec649ca37d2964c5043fafbaeb372b5c423a12a26db9f9be5000d7af5",
+   "size": 1346
+  },
+  {
+   "path": "Scripts/TTY_PlayerAlias.pex",
+   "sha256": "cddc4ad4507f72c0a608bc242b207388aa11b09a8a484f4901c40c3ac351deae",
+   "size": 1527
+  },
+  {
+   "path": "Scripts/TTY_RecordPowerEffect.pex",
+   "sha256": "f320a36d5b672f9500e7a6689f792772f6a0587001e6b3c7de7f69fe5257b0ca",
+   "size": 851
+  },
+  {
+   "path": "Scripts/TTY_Records.pex",
+   "sha256": "b4057a10a7485d828b1f24eb48cc1f0a688fe73e2d898a44ba1afacca8d0cc79",
+   "size": 7824
+  },
+  {
+   "path": "Scripts/TTY_SA.pex",
+   "sha256": "e8dd7e85b99e5ae3a4a4c4674a55aa8391e9efb7784983647c1c5b278d8c09c4",
+   "size": 1727
+  },
+  {
+   "path": "Scripts/TTY_SABridge.pex",
+   "sha256": "da0cc5fdcfdcd6d10bb09ac208cb521df9d5fe2a9a77c61f6def966481191f25",
+   "size": 1288
+  },
+  {
+   "path": "Scripts/TTY_SBKO.pex",
+   "sha256": "aad5143fd05832c17d12789d5e3d7f4247a6dc4d165fb916a684764503ab513f",
+   "size": 4832
+  },
+  {
+   "path": "Scripts/TTY_SBKOBridge.pex",
+   "sha256": "cef745da0a1bb6b020ceb72cb7d8e9dbe289f3f8e70ec5b13795471b37d8c5da",
+   "size": 1164
+  },
+  {
+   "path": "Scripts/TTY_UI.pex",
+   "sha256": "b9f25c76cceb1c463c0857d7f03504ee5f79025e4e3c641def79b663a170933b",
+   "size": 4085
+  },
+  {
+   "path": "Source/Scripts/TTY_BystanderGhostEffect.psc",
+   "sha256": "641874804f131fee4eb34fc9261b3accb3e3b6059226fe076e3c8592df738e1d",
+   "size": 2442
+  },
+  {
+   "path": "Source/Scripts/TTY_Main.psc",
+   "sha256": "36d38476728e3b7160d211aa27a10c32f2c06dc83174a29aa91ebbae1714b839",
+   "size": 68722
+  },
+  {
+   "path": "Source/Scripts/TTY_NpcDuel.psc",
+   "sha256": "bd04549b9eb39b630727b8a1a3237f6913ebd1a2b62e8d037aa0d9ce20187342",
+   "size": 53105
+  },
+  {
+   "path": "Source/Scripts/TTY_NpcDuelistAlias.psc",
+   "sha256": "256b80930dc17919b115947e14f28723928b98ffd6472a0a86b35ffe77d1a02d",
+   "size": 1053
+  },
+  {
+   "path": "Source/Scripts/TTY_NpcPlayerAlias.psc",
+   "sha256": "e46aefd1c829ba336f562170ea04b9040dc9f88f9f03cf486543edeb47a76c62",
+   "size": 288
+  },
+  {
+   "path": "Source/Scripts/TTY_OpponentAlias.psc",
+   "sha256": "db7068f408790d5a18e4db6dc61f081b0d5ee960cd4e01b004e8a51c33f6e522",
+   "size": 1000
+  },
+  {
+   "path": "Source/Scripts/TTY_PlayerAlias.psc",
+   "sha256": "50084ea8f4761e4995936ea021115725b4392a9881c1f6863f0483c1b40d1014",
+   "size": 1336
+  },
+  {
+   "path": "Source/Scripts/TTY_RecordPowerEffect.psc",
+   "sha256": "ef606e56f6cc1aac852ef4c24bfa7313ce1ed0c7f80c86bfb418903b8264d607",
+   "size": 425
+  },
+  {
+   "path": "Source/Scripts/TTY_Records.psc",
+   "sha256": "f3eeb093e0dc5e50abbf418f95334c8be2fbf7284d4809104d1b493fd3c4cc73",
+   "size": 7788
+  },
+  {
+   "path": "Source/Scripts/TTY_SA.psc",
+   "sha256": "dc731ffe2938296ea8d15c10805417ae9bcf906190023ed4834771a15927038f",
+   "size": 1334
+  },
+  {
+   "path": "Source/Scripts/TTY_SABridge.psc",
+   "sha256": "bd1d1679e70a68058f72e4be5d89f5d48d397f9b2474a0fb07736aaed2092930",
+   "size": 1035
+  },
+  {
+   "path": "Source/Scripts/TTY_SBKO.psc",
+   "sha256": "7d5a92419856c9490fa4c8a8f9edd255e86e2e10c97bb5326c9165e3368e8bcc",
+   "size": 5985
+  },
+  {
+   "path": "Source/Scripts/TTY_SBKOBridge.psc",
+   "sha256": "8077361e523f641de8c97cafbca70e56e4b4caca6859d7b7026d77aaa9528e64",
+   "size": 1146
+  },
+  {
+   "path": "Source/Scripts/TTY_UI.psc",
+   "sha256": "99df7610e5561d6d6d509b886a24d0b7a34bba77ac2c16c438297e36a77dbcff",
+   "size": 4922
+  },
+  {
+   "path": "ToTheYield-LICENSE.txt",
+   "sha256": "5817e5e15d00668da536f5f567586121c5e9806d309ce39730c824283951b2bd",
+   "size": 1068
+  },
+  {
+   "path": "ToTheYield.esp",
+   "sha256": "529d9e14b965f356b192422295eb60ff8132761ce5bf3a1dc46bbae7e5fecd89",
+   "size": 4780
+  },
+  {
+   "path": "ToTheYield_DISTR.ini",
+   "sha256": "a7bdd0d00b57ff443609b54439cd9527a1d103a47d05a3b5f6e3b65a0b4aa4aa",
+   "size": 167
+  }
+ ]
+}
