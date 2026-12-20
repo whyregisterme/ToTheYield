@@ -1432,12 +1432,27 @@ EndFunction
 ; and Neloth (2026-12-08, after SimpleBleedoutKO) stood stuck, through disable/enable and resurrect. Forcing
 ; the animation graph back to its default state, then their AI, fixed both. It does nothing to anyone who
 ; is fine, so every loser who went down gets it once they are up. Global: TTY_NpcDuel calls it too.
+; 0.9.1: never while a paralysis effect is on them (Crush's pin, a Paralyze spell, a poison). Forcing the default
+; state during the paralysis ragdoll left Hlandria writhing on the floor, paralysis long gone (2026-12-20). They
+; join the KO watch instead (WatchKnockedOut), which steadies them one look after the paralysis has ended.
 Function SteadyUp(Actor akNpc) Global
-    if akNpc && !akNpc.IsDead() && !akNpc.IsBleedingOut() && !akNpc.IsUnconscious()
+    if akNpc && !akNpc.IsDead() && Paralysed(akNpc)
+        StorageUtil.FormListAdd(None, "TTY_KOWatch", akNpc, false)
+        int h = ModEvent.Create("TTY_KOWatch")
+        if h
+            ModEvent.Send(h)
+        endif
+        Debug.Trace("[TTY] " + akNpc.GetDisplayName() + " is paralysed: steadied once it wears off")
+    elseif akNpc && !akNpc.IsDead() && !akNpc.IsBleedingOut() && !akNpc.IsUnconscious()
         Debug.SendAnimationEvent(akNpc, "IdleForceDefaultState")
         akNpc.EvaluatePackage()
         Debug.Trace("[TTY] " + akNpc.GetDisplayName() + " steadied after the duel")
     endif
+EndFunction
+
+; A paralysis EFFECT is on them. The Paralysis value alone is not enough: it can be left over (TTY_SBKO.KnockOut).
+bool Function Paralysed(Actor akNpc) Global
+    return akNpc && PO3_SKSEFunctions.HasMagicEffectWithArchetype(akNpc, "Paralysis")
 EndFunction
 
 ; test3: a take-over was made (TTY_SBKO.KnockOut, from either kind of duel). Not during a fight: its own
@@ -1470,7 +1485,8 @@ Function OnSBKOKnockedOut(string asEventName, string asArg, float afNum, Form ak
 EndFunction
 
 ; Outside a fight the only update is this watch. A loser is steadied one look after SimpleBleedoutKO lets
-; them go (a heal or its timer), so they are on their feet first; they leave the list then, or when dead.
+; them go (a heal or its timer), or after their paralysis ends (SteadyUp), so they are on their feet first;
+; they leave the list then, or when dead.
 Event OnUpdate()
     RetryUi()
     WatchKnockedOut()
@@ -1486,7 +1502,7 @@ Function WatchKnockedOut()
             if a
                 StorageUtil.UnsetIntValue(a, "TTY_KOFree")
             endif
-        elseif TTY_SBKO.Holds(a)
+        elseif TTY_SBKO.Holds(a) || Paralysed(a)
             StorageUtil.UnsetIntValue(a, "TTY_KOFree")
         elseif StorageUtil.GetIntValue(a, "TTY_KOFree", 0) == 0
             StorageUtil.SetIntValue(a, "TTY_KOFree", 1)

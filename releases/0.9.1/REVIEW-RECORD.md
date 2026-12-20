@@ -31,6 +31,11 @@ Findings and answers:
 - F1 (SUSPECTED, new in test8) Paralysis > 0 skip fooled by a leftover value (MEASURED: Onmund Paralysis 1.0, no
   effect, after dying mid-SBKO-knock-out and console resurrect). Author: fix. Now also needs an active Paralysis-archetype
   effect (PO3_SKSEFunctions.HasMagicEffectWithArchetype; probed live: true for the player's Script/Cloak effects).
-  RE-TEST: one duel ended by Crush (paralysed loser must still be skipped).
+  RE-TEST 2026-12-20 (Crush, Hlandria): PASSED, "not handed over: the loser is paralysed".
+- F2 (found in that re-test, MEASURED): the paralysed loser was left writhing on the floor (paralysis gone, Paralysis 0,
+  not bleeding out) after SteadyUp forced IdleForceDefaultState at the end of Crush's pin (12:27:46, duel end 12:27:41).
+  Released live with Paralysis 1 -> 0. Author: fix. SteadyUp now defers a paralysed NPC to the KO watch, which steadies
+  them one look after the paralysis effect ends (TTY_Main.Paralysed). RE-TEST: another Crush-ended duel; the loser
+  gets up on their own and the log says 'is paralysed: steadied once it wears off', then 'steadied after the duel'.
 
 Not in scope: Onmund's death 2026-12-19 was real (author resurrects NPCs with the console); no upstream reports.

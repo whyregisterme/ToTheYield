@@ -1,8 +1,8 @@
 {
  "version": "0.9.1",
- "status": "candidate (built 2026-12-19; becomes 'shipped' on the author's go)",
+ "status": "candidate (built 2026-12-20; becomes 'shipped' on the author's go)",
  "zip": "ToTheYield-0.9.1.zip",
- "zip_sha256": "540ba7e6da8622c51353b13ffdb1ba80ca53ed8ca65bffe859f0c22988717856",
+ "zip_sha256": "18e3e5e055f7c10b25dc68840f90ed22021e817b12c4b9afead4ba759e97e0eb",
  "files": [
   {
    "path": "Magelight/ToTheYield/icon.png",
@@ -81,72 +81,72 @@
   },
   {
    "path": "Scripts/TTY_BystanderGhostEffect.pex",
-   "sha256": "0f395683b9a91edbf37fe91a67f79c9be2f5e78ec712049412d82c83fd5d4be6",
+   "sha256": "bbb1296874a5f0b88d536aafd40c5938c76dd6398eaec82327a814e08115301b",
    "size": 2781
   },
   {
    "path": "Scripts/TTY_Main.pex",
-   "sha256": "330e865042fb7a77eb028f132be81436c0b33fed10f1a6735aae5d5e3405315d",
-   "size": 48808
+   "sha256": "2efc5db9c57c6d0934413a6a00d163e77f6dd014d223eb39ec7d738a3c20cc18",
+   "size": 49418
   },
   {
    "path": "Scripts/TTY_NpcDuel.pex",
-   "sha256": "44a16e90f7108cb26d174a8e1e71c481829f0197107e787b6e7967ea57563296",
+   "sha256": "5d89e2bc601763444be34ea5eea59630718728e0d05c7caec5f5b7614e834678",
    "size": 40501
   },
   {
    "path": "Scripts/TTY_NpcDuelistAlias.pex",
-   "sha256": "cb3490d06dae3acedab1d0c51812d483ad3659722a4e68689a985298c31bf90f",
+   "sha256": "94f411c744024fcb923fdcd4d5ab4071a6f17c1f86b20e87a8010c4ab3af969c",
    "size": 1369
   },
   {
    "path": "Scripts/TTY_NpcPlayerAlias.pex",
-   "sha256": "d0b172415c50b231623ad9956a11d70a26775c8020a677b7c117c8ed5bc46c21",
+   "sha256": "2d513983dcf74f9a50d051172a810325bb7355fc9f788a2ad141545a21158137",
    "size": 743
   },
   {
    "path": "Scripts/TTY_OpponentAlias.pex",
-   "sha256": "a1e886eec649ca37d2964c5043fafbaeb372b5c423a12a26db9f9be5000d7af5",
+   "sha256": "2452f7d054888f31d99e709d16433ce9b1c31e6ad24a67e56ad9f7780ffc246a",
    "size": 1346
   },
   {
    "path": "Scripts/TTY_PlayerAlias.pex",
-   "sha256": "cddc4ad4507f72c0a608bc242b207388aa11b09a8a484f4901c40c3ac351deae",
+   "sha256": "c166fc7ea5d3796b66a959c957f275ba98fbf200bd78c09d5c826599ecbf2b6d",
    "size": 1527
   },
   {
    "path": "Scripts/TTY_RecordPowerEffect.pex",
-   "sha256": "f320a36d5b672f9500e7a6689f792772f6a0587001e6b3c7de7f69fe5257b0ca",
+   "sha256": "97e8324c1cdcd7a26cfa0d098c5a4b6c7ecf454e5be77cb9a7f3a38ebfff6f0b",
    "size": 851
   },
   {
    "path": "Scripts/TTY_Records.pex",
-   "sha256": "b4057a10a7485d828b1f24eb48cc1f0a688fe73e2d898a44ba1afacca8d0cc79",
+   "sha256": "9cdb626badc19db8b5b86ef8aca82e299e75bd3e61a12b43146b68243eed61b0",
    "size": 7824
   },
   {
    "path": "Scripts/TTY_SA.pex",
-   "sha256": "e8dd7e85b99e5ae3a4a4c4674a55aa8391e9efb7784983647c1c5b278d8c09c4",
+   "sha256": "1e84b3a95579ad07e4663765aabe3ca85a891532ae5c1d4bff7cffce71aafae8",
    "size": 1727
   },
   {
    "path": "Scripts/TTY_SABridge.pex",
-   "sha256": "da0cc5fdcfdcd6d10bb09ac208cb521df9d5fe2a9a77c61f6def966481191f25",
+   "sha256": "5517423e80e84ee8cbb93750787d2888fd0d90ac61d70e96e509430610b248fa",
    "size": 1288
   },
   {
    "path": "Scripts/TTY_SBKO.pex",
-   "sha256": "aad5143fd05832c17d12789d5e3d7f4247a6dc4d165fb916a684764503ab513f",
+   "sha256": "74b785212e1167a85d040e47a18f3a29371bd132a662efe9dca7b41b0b4469b4",
    "size": 4832
   },
   {
    "path": "Scripts/TTY_SBKOBridge.pex",
-   "sha256": "cef745da0a1bb6b020ceb72cb7d8e9dbe289f3f8e70ec5b13795471b37d8c5da",
+   "sha256": "cc383af3c4afedb981e7c98147977f4c76b91d861c0d31b360474260b7c5fcc3",
    "size": 1164
   },
   {
    "path": "Scripts/TTY_UI.pex",
-   "sha256": "b9f25c76cceb1c463c0857d7f03504ee5f79025e4e3c641def79b663a170933b",
+   "sha256": "c8638c96000e813dedb7d853b0645a82b3474d26130b6e56be16cb7da7a5bd96",
    "size": 4085
   },
   {
@@ -156,8 +156,8 @@
   },
   {
    "path": "Source/Scripts/TTY_Main.psc",
-   "sha256": "36d38476728e3b7160d211aa27a10c32f2c06dc83174a29aa91ebbae1714b839",
-   "size": 68722
+   "sha256": "08e5eefe1e93f7dc9f460a6b236c1af967d8689ad4fd02b92a491fefe83aa107",
+   "size": 69701
   },
   {
    "path": "Source/Scripts/TTY_NpcDuel.psc",
