@@ -1,6 +1,6 @@
 {
  "version": "0.9.1",
- "status": "candidate (built 2026-12-20; becomes 'shipped' on the author's go)",
+ "status": "shipped (author's go 2026-12-20; GitHub release v0.9.1)",
  "zip": "ToTheYield-0.9.1.zip",
  "zip_sha256": "18e3e5e055f7c10b25dc68840f90ed22021e817b12c4b9afead4ba759e97e0eb",
  "files": [

@@ -37,5 +37,10 @@ Findings and answers:
   Released live with Paralysis 1 -> 0. Author: fix. SteadyUp now defers a paralysed NPC to the KO watch, which steadies
   them one look after the paralysis effect ends (TTY_Main.Paralysed). RE-TEST: another Crush-ended duel; the loser
   gets up on their own and the log says 'is paralysed: steadied once it wears off', then 'steadied after the duel'.
+  RE-TEST 2026-12-20 14:32 (Crush, Hlandria): PASSED. Papyrus log: 'not handed over: the loser is paralysed',
+  'is paralysed: steadied once it wears off' (14:32:39), 'steadied after the duel' (14:32:50). The 46 installed files
+  match SHIPPED-MANIFEST.json byte for byte, so the re-test ran the release build.
+
+Publish gate: every finding answered; author's go 2026-12-20 ("push TTY .9.1 to Github"). Shipped as v0.9.1.
 
 Not in scope: Onmund's death 2026-12-19 was real (author resurrects NPCs with the console); no upstream reports.
